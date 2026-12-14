@@ -1,6 +1,6 @@
 ---
 name: marketplace
-description: "Manage the marketplace soon in one pull request: state read on GitHub, add, align, remove or rename plugins, README; then Soon's exact commands for merges, archivings, uninstalls. On explicit request only: /plugin-forge:marketplace. Not for publishing a version (release) nor changing a plugin (change)."
+description: "Manage the marketplace soon in one pull request: state read on GitHub, add, align, remove or rename plugins, README; then Soon's exact commands for merges, archivings, uninstalls. On explicit request only: /plugin-forge:marketplace. Not for changing a plugin (change)."
 argument-hint: "[ce qu'il faut changer au catalogue]"
 disable-model-invocation: true
 ---

@@ -2,11 +2,16 @@
 # Catalogue: the marketplace soon as a work of its own — adding, aligning, removing or renaming
 # its entries. The catalogue is no plugin: its memory lives in plugin-forge's data folder
 # (market_home), and a git copy of soonlysoul/claude-plugins opens to the work only under the valid
-# approval of that catalogue plan, with the marker the guard reads (PUBLICATION_MARK, release.sh).
-# Nothing here commits, pushes or merges: the changes leave by a branch and a pull request; the
-# merges are Soon's. market-status only reads: GitHub through gh, the catalogue on origin/main.
+# approval of that catalogue plan, with the marker the guard reads (MARKET_MARK). Nothing here
+# commits, pushes or merges: the changes leave by a branch and a pull request; the merges are
+# Soon's. market-status only reads: GitHub through gh, the catalogue on origin/main.
 
-# The word a catalogue work writes in the marker; a publication writes its plugin's name there.
+# The marker market-open lays in the .git/ of a copy, read by hooks/scripts/guard.sh. Its name is
+# the one the release skill gave it, kept so that a copy opened before still closes.
+MARKET_MARK=.git/plugin-forge-publication
+# The word a catalogue work writes in the marker, the only one that opens the copy. A marker with
+# another word was left by a publication of an earlier plugin-forge — release-open wrote the
+# plugin's name there —: it opens nothing, and market-close removes it.
 MARKET_MARK_WORD=catalogue
 
 # market_home: the folder whose docs/memoire/ holds the memory of the catalogue work — beside the
@@ -22,12 +27,21 @@ market_mem() {
   printf '%s' "$h"
 }
 
-# market_opener <copy>: who holds the copy open — « catalogue », a plugin's name for a
-# publication, or nothing when the copy is closed.
+# market_copy <dir>: the absolute path of a git copy of the marketplace soon.
+market_copy() {
+  local c
+  c=$(abs_dir "${1:-}") || exit 2
+  [[ $(jq -r '.name // ""' "$c/.claude-plugin/marketplace.json" 2>/dev/null) == "$MARKET_NAME" && -d $c/.git ]] \
+    || die "$c n'est pas une copie git de la marketplace $MARKET_NAME ($MARKET_REPO)"
+  printf '%s' "$c"
+}
+
+# market_opener <copy>: the word of the marker — « catalogue » when market-open holds the copy
+# open, a plugin's name for a marker an earlier publication left, nothing when there is no marker.
 market_opener() {
   local word=''
-  [[ -e $1/$PUBLICATION_MARK ]] || return 0
-  read -r word _ <"$1/$PUBLICATION_MARK" || true
+  [[ -e $1/$MARKET_MARK ]] || return 0
+  read -r word _ <"$1/$MARKET_MARK" || true
   printf '%s' "${word:-?}"
 }
 
@@ -70,8 +84,8 @@ cmd_market_open() {
     || die "$c est la copie que Claude Code tient à jour (claude plugin marketplace update l'écrase) — cloner $MARKET_REPO ailleurs"
   opener=$(market_opener "$c")
   [[ -z $opener || $opener == "$MARKET_MARK_WORD" ]] \
-    || die "$c est ouverte pour la publication de $opener : forge.sh release-close la referme d'abord"
-  printf '%s %s\n' "$MARKET_MARK_WORD" "$(now_iso)" >"$c/$PUBLICATION_MARK"
+    || die "$c porte le marqueur d'une publication de $opener, laissé par une version antérieure de plugin-forge : forge.sh market-close le retire d'abord"
+  printf '%s %s\n' "$MARKET_MARK_WORD" "$(now_iso)" >"$c/$MARKET_MARK"
   branch=$(market_branch "$c")
   journal_add "$h" catalogue "forge.sh market-open" 0 "catalogue $MARKET_NAME ouvert : $c, branche ${branch:-détachée}"
   say "catalogue ouvert : la garde laisse modifier, commiter et pousser une branche dans $c — jamais main, jamais de fusion ; forge.sh market-close le referme"
@@ -82,20 +96,20 @@ cmd_market_open() {
   esac
 }
 
-# @cmd market-close <copie du catalogue> — referme une copie du catalogue soon ouverte par market-open : la garde refuse à nouveau de la modifier ; une publication se referme par release-close
+# @cmd market-close <copie du catalogue> — referme une copie du catalogue soon ouverte par market-open : la garde refuse à nouveau de la modifier ; retire aussi le marqueur qu'une publication d'une version antérieure aurait laissé
 cmd_market_close() {
-  local c opener h
+  local c opener h line
   [[ $# == 1 ]] || die "usage : market-close <copie du catalogue>"
   need jq
   c=$(market_copy "$1") || exit 2
   opener=$(market_opener "$c")
   if [[ -z $opener ]]; then say "catalogue déjà refermé : $c"; return 0; fi
-  [[ $opener == "$MARKET_MARK_WORD" ]] \
-    || die "$c est ouverte pour la publication de $opener, pas pour le catalogue : forge.sh release-close la referme"
-  rm -f "$c/$PUBLICATION_MARK"
+  rm -f "$c/$MARKET_MARK"
+  if [[ $opener == "$MARKET_MARK_WORD" ]]; then line="catalogue $MARKET_NAME refermé : $c"
+  else line="marqueur d'une publication de $opener retiré, laissé par une version antérieure de plugin-forge : $c refermée"; fi
   h=$(market_home)
-  [[ ! -f $h/$MEMORY/ETAT.md ]] || journal_add "$h" catalogue "forge.sh market-close" 0 "catalogue $MARKET_NAME refermé : $c"
-  say "catalogue refermé : $c"
+  [[ ! -f $h/$MEMORY/ETAT.md ]] || journal_add "$h" catalogue "forge.sh market-close" 0 "$line"
+  if [[ $opener == "$MARKET_MARK_WORD" ]]; then say "catalogue refermé : $c"; else say "$line"; fi
 }
 
 # --- GitHub, read only: every call goes through gh and comes back as raw JSON, read here by jq
@@ -156,14 +170,6 @@ name_pattern() { printf '(^|[^a-z0-9])%s($|[^a-z0-9-])' "$(sed 's/[][\.^$*+?(){}
 # one per line.
 prs_naming() {
   jq -r --arg re "$(name_pattern "$2")" '.[]? | select((.title // "" | test($re)) or (.headRefName // "" | test($re))) | "#\(.number) \(.title // "")"' <<<"$1"
-}
-# market_prs_naming <name>: the open pull requests of the catalogue that already name the plugin;
-# status 1 with the reason when they cannot be read.
-market_prs_naming() {
-  local prs
-  command -v gh >/dev/null 2>&1 || { printf 'gh introuvable'; return 1; }
-  prs=$(gh_open_prs) || { printf '%s' "$prs"; return 1; }
-  prs_naming "$prs" "$1"
 }
 
 # The README of the catalogue: its table is the first run of consecutive rows « | `<name>` | », its
@@ -423,11 +429,11 @@ market_require_open() {
   opener=$(market_opener "$1")
   [[ $opener != "$MARKET_MARK_WORD" ]] || return 0
   [[ -z $opener ]] \
-    || die "$1 est ouverte pour la publication de $opener, pas pour le catalogue : forge.sh release-close la referme, puis forge.sh market-open, après l'accord de Soon sur le plan de catalogue"
+    || die "$1 porte le marqueur d'une publication de $opener, pas celui du catalogue : forge.sh market-close le retire, puis forge.sh market-open, après l'accord de Soon sur le plan de catalogue"
   die "le catalogue n'est pas ouvert dans $1 : forge.sh market-open, après l'accord de Soon sur le plan de catalogue"
 }
 
-# The one writer of an entry, for market-add, market-sync and release-entry. Each part prints one
+# The one writer of an entry, for market-add and market-sync. Each part prints one
 # line per change, nothing when the copy is already up to date: the caller says « déjà à jour ».
 # A line that holds « à la main » is a change the writer could not make.
 

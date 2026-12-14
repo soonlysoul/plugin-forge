@@ -1,6 +1,6 @@
 ---
 name: change
-description: "Modify an existing Claude Code plugin, Soon's or not: audit, bring it to the model, then the change, up to the pull request; or resume that work. Use on « modifie le plugin », « ajoute un skill au plugin », « mets ce plugin au modèle », « reprends la modification du plugin ». Not for a new plugin (new), a read-only check (check) nor publishing (release)."
+description: "Modify an existing Claude Code plugin, Soon's or not: audit, bring it to the model, then the change, up to the pull request; or resume that work. Use on « modifie le plugin », « ajoute un skill au plugin », « mets ce plugin au modèle », « reprends la modification du plugin ». Not for a new plugin (new) nor a read-only check (check)."
 argument-hint: "[dossier du plugin] [ce qui doit changer]"
 ---
 

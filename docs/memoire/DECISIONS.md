@@ -153,3 +153,19 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : le code (release.sh, conform, scaffold) emploie Ajouté, Modifié, Corrigé ; Retiré sert au retrait de release à l'étape 5 ; une forme unique garde l'ordre stable
 - tranché par : sous-agent, étape 4
 - révisable : oui
+
+## 2026-12-14 — Que devient le marqueur de la copie du catalogue sans le skill release ?
+
+- choix : La garde n'ouvre une copie qu'au marqueur dont le premier mot est « catalogue » (celui de market-open) ; le chemin .git/plugin-forge-publication est gardé ; market-close retire aussi le marqueur d'une publication d'avant, market-open et l'écriture du catalogue le refusent en renvoyant à market-close
+- alternatives écartées : renommer le marqueur (une copie ouverte avant ne se refermerait plus) ; laisser la garde ouvrir sur tout marqueur (l'exception de publication resterait)
+- raison : fermer est toujours sûr, ouvrir demande l'accord : sans release-close, un marqueur d'avant n'aurait plus d'issue
+- tranché par : sous-agent, étape 5, consigne de la session principale
+- révisable : oui
+
+## 2026-12-14 — Où vont les fonctions de release.sh encore utiles ?
+
+- choix : market_copy et le marqueur (PUBLICATION_MARK devenu MARKET_MARK) passent dans scripts/lib/market.sh ; market_prs_naming et SEMVER, sans autre usage, sont retirés ; prs_naming reste (market-status) et ses cas de test_release.sh passent dans test_market.sh
+- alternatives écartées : les garder morts dans common.sh
+- raison : aucun code mort ; le comportement du catalogue reste couvert
+- tranché par : sous-agent, étape 5
+- révisable : oui

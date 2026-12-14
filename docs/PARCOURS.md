@@ -147,7 +147,7 @@ A step is blocked when: the same command échoue deux fois de la même façon (f
 
 ### Never
 
-Merging; pushing to `main`; a forced push; rewriting a published history; a tag or a release; deleting a repository; changing the marketplace `soon` outside the mode publier. These stay Soon's, and the guard refuses them. No secret, no credential, no e-mail address goes into the memory.
+Merging; pushing to `main`; a forced push; rewriting a published history; a tag or a release; deleting a repository; changing the marketplace `soon` outside a catalogue work opened by `/plugin-forge:marketplace`. These stay Soon's, and the guard refuses them. No secret, no credential, no e-mail address goes into the memory.
 
 ### End conditions
 

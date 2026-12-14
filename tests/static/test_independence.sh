@@ -96,7 +96,7 @@ rm -f "$home/.local/share/plugin-forge/atelier"
 # The tests of the commands that read the machine, and of the generated state scripts and hooks,
 # which default to its data folder, run from that home: all green.
 suites=(tests/static/test_skills.sh tests/integration/test_triggers.sh tests/integration/test_lessons.sh
-  tests/integration/test_create.sh tests/integration/test_resume.sh tests/integration/test_release.sh
+  tests/integration/test_create.sh tests/integration/test_resume.sh tests/integration/test_market.sh
   tests/integration/test_usage_memory.sh tests/integration/test_context_plugin.sh tests/integration/test_atelier.sh)
 for i in "${!suites[@]}"; do
   (bare bash "$PLUGIN_ROOT/${suites[i]}" >"$TMP/$i.out" 2>&1; echo $? >"$TMP/$i.rc") &

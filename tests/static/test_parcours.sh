@@ -39,13 +39,14 @@ FILES=("${SKILLS[@]}" "$PARCOURS" "$QUESTIONS")
 # The always-on cost comes from the descriptions of the skills: these rules go into the bodies of
 # the skills and into docs/, never into a description. The measure in tokens is the platform's
 # and moves with its releases — the same text weighed 606 tokens under Claude Code 2.1.337 and
-# 636 under 2.1.339 —, so what is pinned is the text itself: the bytes of the five descriptions
-# before these rules. The budget and the alert stay the model's, whatever the release.
-DESCRIPTIONS_BEFORE=1626
-PINNED=(new change check release reaudit)
+# 636 under 2.1.339 —, so what is pinned is the text itself: the bytes of the descriptions before
+# these rules — 1,626 for five, less the 281 of release's when that skill went (Soon, 2026-12-14).
+# The budget and the alert stay the model's, whatever the release.
+DESCRIPTIONS_BEFORE=1345
+PINNED=(new change check reaudit)
 # A skill that came after these rules is pinned on its own text, the bytes of its description as
 # written; a skill without a pin is a defect, so no description joins the cost unseen.
-declare -A DESCRIPTION_ADDED=([marketplace]=306)
+declare -A DESCRIPTION_ADDED=([marketplace]=271)
 
 # The commands the tool lists, each with its options on its help line.
 help=$(forge help 2>/dev/null)

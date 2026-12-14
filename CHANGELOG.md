@@ -15,6 +15,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas
 - Validation stricte (M17) : sans version, `claude plugin validate --strict` échoue sur le seul avertissement « No version specified » (constaté sur Claude Code 2.1.346). La suite le tolère, et lui seul : `validate_strict`, dans `tests/lib.sh` que chaque plugin porte, lit le rapport `--json` du validateur et échoue sur tout autre avertissement, sur toute erreur ; `tests/run-all.sh` et `forge.sh audit` s'en servent.
 - Chaque pull request de `new` et de `change` ajoute ses lignes au CHANGELOG : chaque étape fonctionnelle, ou la livraison, avec `forge.sh changelog-add` ; `forge.sh changelog-check` est une condition de fin et passe avant la poussée (`docs/PARCOURS.md`, skills `new` et `change`). Le bilan dit que la fusion sur `main` publie, et renvoie un plugin absent du catalogue à `/plugin-forge:marketplace`.
 
+### Retiré
+
+- Le skill `release` et `scripts/lib/release.sh`, avec leurs commandes de version, de CHANGELOG, d'entrée au catalogue et d'étiquette — `forge.sh release-check`, `forge.sh release-version`, `forge.sh release-prepare`, `forge.sh release-open`, `forge.sh release-entry`, `forge.sh release-close`, `forge.sh release-commands` : chaque fusion sur `main` publie, l'entrée du CHANGELOG s'écrit dans chaque pull request (`forge.sh changelog-add`), et un plugin entre dans la marketplace `soon` par `/plugin-forge:marketplace`. La garde n'ouvre plus une copie du catalogue qu'au marqueur que pose `forge.sh market-open` ; `forge.sh market-close` retire le marqueur qu'une publication d'avant aurait laissé.
+
 ## 2026-12-09
 
 ### Ajouté

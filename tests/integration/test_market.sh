@@ -145,14 +145,25 @@ has "market-open avertit : la copie est sur main" "$OUT" "la copie est sur main"
 has "l'avertissement dit de partir sur une branche" "$OUT" "switch -c"
 ok "market-close la referme" forge market-close "$onmain"
 
-echo "-- une publication en cours n'est pas au catalogue"
+echo "-- le marqueur d'une publication d'avant n'ouvre pas le catalogue"
+# The release skill is gone: its release-open wrote the plugin's name in the marker, which may be
+# left in a copy. Such a marker never opens the catalogue; market-close removes it — closing is
+# always safe —, and market-open asks for it first.
 pub=$TMP/claude-plugins-publication
 cp -r "$copy" "$pub"; printf 'plugin-essai 2026-12-07T09:00:00Z\n' >"$pub/.git/plugin-forge-publication"
-ko "market-open refuse une copie ouverte pour une publication" forge market-open "$pub"
+ko "market-open refuse une copie qui porte le marqueur d'une publication" forge market-open "$pub"
 has "le refus nomme la publication" "$OUT" "plugin-essai"
-ko "market-close refuse de refermer une publication" forge market-close "$pub"
-has "le refus renvoie à release-close" "$OUT" "release-close"
+has "le refus renvoie à market-close" "$OUT" "forge.sh market-close"
+lacks "le refus ne renvoie plus à release-close" "$OUT" "release-close"
 same "le marqueur de la publication reste" "$(cat "$pub/.git/plugin-forge-publication")" "plugin-essai 2026-12-07T09:00:00Z"
+stale=$TMP/claude-plugins-publication-ancienne
+cp -r "$pub" "$stale"
+ok "market-close retire le marqueur d'une publication d'avant" forge market-close "$stale"
+has "market-close nomme la publication dont il retire le marqueur" "$OUT" "plugin-essai"
+[[ ! -e $stale/.git/plugin-forge-publication ]] && pass "marqueur de la publication retiré" || fail "marqueur de la publication retiré"
+has "journal du catalogue : le marqueur retiré" "$(tail -n 1 "$m/JOURNAL.md")" "forge.sh market-close"
+ok "market-close sur la copie déjà nettoyée : sans erreur" forge market-close "$stale"
+has "market-close sur la copie déjà nettoyée : déjà refermé" "$OUT" "déjà refermé"
 
 echo "-- fermeture"
 ko "market-close refuse un dossier qui n'est pas une copie du catalogue" forge market-close "$plain"
@@ -414,9 +425,10 @@ same "market-sync refusé sur une copie fermée : sortie 2" "$rc" "2"
 has "le refus de market-sync renvoie à market-open" "$OUT" "forge.sh market-open"
 same "copie fermée : marketplace.json et README inchangés" "$(files)" "$before"
 lacks "copie fermée : GitHub n'est pas lu" "$(cat "$add_gh/calls.log" 2>/dev/null)" "repos/"
-ko "market-add refusé sur une copie ouverte pour une publication" forge market-add "$pub" soonlysoul/plugin-orphelin
+ko "market-add refusé sur une copie qui porte le marqueur d'une publication" forge market-add "$pub" soonlysoul/plugin-orphelin
 has "le refus nomme la publication" "$OUT" "plugin-essai"
-ko "market-sync refusé sur une copie ouverte pour une publication" forge market-sync "$pub"
+has "le refus de market-add renvoie à market-close, plus à release-close" "$OUT" "forge.sh market-close le retire"
+ko "market-sync refusé sur une copie qui porte le marqueur d'une publication" forge market-sync "$pub"
 ko "market-add refuse un dossier qui n'est pas une copie du catalogue" forge market-add "$plain" soonlysoul/plugin-orphelin
 
 echo "-- ajout d'un plugin : sous l'accord du plan de catalogue"
@@ -676,6 +688,22 @@ lacks "plugin-flutter, dans le bloc et dans la migration : aucun écart" "$(grep
 same "deux écarts, pas plus" "$(grep -c '^ÉCART : ' <<<"$OUT")" "2"
 same "market-status n'écrit rien sur GitHub" "$(grep -c '^ÉCRITURE' "$blk_gh/calls.log")" "0"
 
+echo "-- les PR ouvertes qui nomment un plugin"
+# prs_naming, called on its own: a PR names a plugin by its title or its branch, as a whole word —
+# what market-status says of a public plugin not listed. Cases kept from test_release.sh, gone with
+# release-check, which read the same function.
+naming() { FORGE_ROOT=$PLUGIN_ROOT bash -c '. "$FORGE_ROOT/scripts/lib/common.sh"; . "$FORGE_ROOT/scripts/lib/market.sh"; prs_naming "$1" "$2"' _ "$1" "$2"; }
+prs=$(jq -nc '[{number: 4, title: "Ajoute plugin-essai", headRefName: "publication/plugin-essai"},
+  {number: 5, title: "Ajoute plugin-essai-2", headRefName: "publication/autre"},
+  {number: 6, title: "Descriptions", headRefName: "catalogue/plugin-essai"},
+  {number: 7, title: "Retire plugin-nixos", headRefName: "catalogue/retrait"}]')
+OUT=$(naming "$prs" plugin-essai 2>&1)
+has "PR qui nomme le plugin dans son titre" "$OUT" "#4 Ajoute plugin-essai"
+has "PR qui nomme le plugin dans sa branche" "$OUT" "#6 Descriptions"
+lacks "un nom plus long n'est pas le plugin" "$OUT" "#5"
+lacks "une PR qui ne le nomme pas n'est pas citée" "$OUT" "#7"
+same "aucune PR ne nomme un plugin absent" "$(naming "$prs" plugin-absent 2>&1)" ""
+
 echo "-- retrait d'un plugin : le contrôle des chaînes de renames"
 # market_renames_errors, called on its own: each key of renames whose chain does not resolve the
 # way claude plugin validate follows it — through the keys of renames, to null or to an entry.
@@ -784,7 +812,7 @@ before=$(rm_files)
 OUT=$(forge market-remove "$rm_copy" plugin-flutter 2>&1); rc=$?
 same "market-remove refusé sur une copie fermée : sortie 2" "$rc" "2"
 has "le refus renvoie à market-open" "$OUT" "forge.sh market-open"
-ko "market-remove refusé sur une copie ouverte pour une publication" forge market-remove "$pub" plugin-nixos
+ko "market-remove refusé sur une copie qui porte le marqueur d'une publication" forge market-remove "$pub" plugin-nixos
 has "le refus nomme la publication" "$OUT" "plugin-essai"
 ko "market-remove refuse un dossier qui n'est pas une copie du catalogue" forge market-remove "$plain" plugin-flutter
 same "copie fermée : marketplace.json et README inchangés" "$(rm_files)" "$before"

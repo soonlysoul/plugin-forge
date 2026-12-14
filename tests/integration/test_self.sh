@@ -43,7 +43,10 @@ lacks "README : plus rien « à venir »" "$readme" "à venir"
 for section in "## Installation" "## Usage" "## Dépendances" "## Sécurité" "## Dépannage" "## Licence"; do
   has "README : section $section" "$readme" $'\n'"$section"$'\n'
 done
-for skill in new change check release reaudit marketplace; do has "README : /plugin-forge:$skill" "$readme" "/plugin-forge:$skill"; done
+for skill in new change check reaudit marketplace; do has "README : /plugin-forge:$skill" "$readme" "/plugin-forge:$skill"; done
+# No release skill (Soon, 2026-12-14): the merge on main publishes, the catalogue by its own skill.
+has "README : la fusion sur main publie" "$readme" "Publier, c'est fusionner sur \`main\`"
+has "README : un plugin entre au catalogue par le skill marketplace" "$readme" "y entre par \`/plugin-forge:marketplace\`"
 has "README : la ligne d'installation" "$readme" "/plugin install plugin-forge@soon"
 # plugin-forge takes plugin-plugin's place in the marketplace soon: a machine that had plugin-plugin
 # must not keep both, which answer the same requests.
@@ -398,8 +401,8 @@ for word in 'commit de `main`' "plus de champ \`version\`" "« No version specif
   has "CHANGELOG, entrée du 2026-12-14 : dit « $word »" "$dated" "$word"
 done
 lacks "CHANGELOG : plus de versionnage SemVer annoncé en tête" "$(awk '/^## / { exit } { print }' <<<"$changelog")" "SemVer"
-# 0.1.0 is plugin-forge's first publication: forge.sh release-prepare dated its entry, which never
-# says « non publiée » again.
+# 0.1.0 is plugin-forge's first publication: its entry was dated then, and never says « non
+# publiée » again.
 if grep -qE '^## \[0\.1\.0\] — [0-9]{4}-[0-9]{2}-[0-9]{2}$' <<<"$changelog"; then pass "CHANGELOG : l'entrée 0.1.0, première publication, est datée"
 else fail "CHANGELOG : l'entrée 0.1.0, première publication, est datée" "$(grep -F '## [0.1.0]' <<<"$changelog")"; fi
 for word in "skills" "garde" "mémoire" "plugin-plugin" "base de faits"; do has "CHANGELOG : dit « $word »" "$changelog" "$word"; done
@@ -410,11 +413,17 @@ for word in "hook de reprise" "hooks/scripts/resume.sh" "PreCompact" "frontière
   "relais payant" "AskUserQuestion" "usage-memory" "resume" "mémoire à l'usage" "init-only" "print-offline"; do
   has "CHANGELOG, entrée $version : dit « $word »" "$entry" "$word"
 done
+# The CHANGELOG is history: an older entry keeps a command a later entry names under « ### Retiré »
+# — the release commands, gone on 2026-12-14 (test_skills.sh checks forge.sh help lists none).
+# Any other command it cites exists.
+removed=$(awk '/^## / { inside = 0 } /^### / { inside = ($0 == "### Retiré") } inside' <<<"$changelog" \
+  | grep -oE 'forge\.sh [a-z][a-z-]+' | awk '{ print $NF }' | sort -u)
+has "CHANGELOG, rubrique Retiré : les commandes release-* y sont nommées" "$removed" "release-check"
 unknown=''
 while IFS= read -r name; do
-  [[ -z $name ]] || grep -qx "$name" <<<"$commands" || unknown+="$name "
+  [[ -z $name ]] || grep -qx "$name" <<<"$commands" || grep -qx "$name" <<<"$removed" || unknown+="$name "
 done < <(grep -oE 'forge\.sh [a-z][a-z-]+' "$PLUGIN_ROOT/CHANGELOG.md" | awk '{ print $NF }' | sort -u)
-same "CHANGELOG : chaque commande forge.sh citée existe" "$unknown" ""
+same "CHANGELOG : chaque commande forge.sh citée existe, ou une rubrique Retiré la nomme" "$unknown" ""
 # The rules of the model, as docs/MODELE.md numbers them today.
 last=$(grep -oE '^### M[0-9]+\.' "$PLUGIN_ROOT/docs/MODELE.md" | tail -n 1 | tr -dc 0-9)
 same "CHANGELOG : les règles du modèle, de M1 à M$last" "$(grep -oE 'M1 à M[0-9]+' <<<"$changelog" | sort -u)" "M1 à M$last"

@@ -49,7 +49,7 @@
 - test : bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/static/test_skills.sh
 - vérification : bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/hooks/test_guard.sh
 - commit : feat!: retirer le skill release, chaque fusion sur main publie
-- statut : à faire
+- statut : fait
 
 ### 6. Catalogue : ni version ni étiquette attendues
 
@@ -97,6 +97,7 @@
 - hypothèse : CHANGELOG de plugin-forge : l'entrée « ## [Non publié] » de la PR #7 devient « ## 2026-12-09 », date de l'ouverture de la PR #7 : avec la version = le commit, une fusion publie et « non publié » n'a plus de sens ; à rétablir si Soon préfère la garder
 - hypothèse : une branche qui dure plusieurs jours reçoit une entrée par jour : changelog-add date au jour (FORGE_TODAY dans les tests) ; changelog-check ne lit que la première entrée ; à fusionner à la main si Soon veut une seule entrée par PR
 - hypothèse : un commit de mise au modèle (chore(modele)) n'ajoute pas de ligne : conform pose sa propre entrée quand la première n'est pas datée ; une PR de seule mise au modèle d'un plugin déjà daté ajoute la sienne à la livraison, que changelog-check exige
+- hypothèse : Étape 5 : le mode « publier » reste accepté par tests/memory-form.sh (MF_MODES), que chaque plugin du modèle porte : aucune mémoire ne l'utilise et plus rien ne l'ouvre, mais le retirer change le contrôle de forme de tous les plugins — à trancher par la session principale ou à l'étape 9
 
 ## Gestes sortants
 
@@ -112,3 +113,5 @@
 - 2026-12-14 : étape 2 : conform remplace aussi, mot pour mot, l'en-tête que l'ancienne charpente écrivait au CHANGELOG (« # Journal des versions » et la phrase « versionnage SemVer ») par celui du modèle, sans numéro de version ; tout autre en-tête reste tel quel. Même commit « chore(modele): fichiers racine » que l'entrée datée
 - 2026-12-14 : étape 2 : le contrôle « fait de plateforme : bin/ fait échouer la validation stricte » de test_components passe désormais pour une autre raison : la charpente n'a plus de version, et claude plugin validate --strict échoue sur « No version specified », pas sur bin/ (Claude Code 2.1.346 n'en fait plus qu'une note). Le passer à validate_strict lui rendrait son sens — et son rouge d'avant le plan ; ce changement a été refusé dans le contexte de l'étape 2 (consigne : ne pas toucher au contrôle bin/) : à trancher avec le ré-audit du fait bin-warns-in-strict
 - 2026-12-14 : étape 4 : CHANGELOG.md de plugin-forge gagne deux lignes sous l'entrée du 2026-12-14 (Ajouté : changelog-add et changelog-check ; Modifié : le parcours), écrites avec forge.sh changelog-add — hors de la liste des fichiers de l'étape, mais c'est la règle que l'étape pose ; l'étape 8 garde le README
+- 2026-12-14 : Étape 5 : test_self.sh — le CHANGELOG garde l'historique : une commande citée existe, ou une rubrique « ### Retiré » la nomme (la ligne Retiré du 2026-12-14 nomme les sept commandes release-*) ; l'entrée 0.1.0, qui cite forge.sh release-check, n'est pas réécrite
+- 2026-12-14 : Étape 5 : test_independence.sh rejoue test_market.sh à la place de test_release.sh retiré (la suite du catalogue lit la marketplace du poste) ; test_parcours.sh : PINNED sans release, budget 1626 → 1345 (moins les 281 octets de la description de release), épingle de marketplace 306 → 271 après sa description raccourcie

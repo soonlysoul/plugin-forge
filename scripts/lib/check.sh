@@ -7,8 +7,6 @@
 # shellcheck source=/dev/null
 . "$FORGE_ROOT/tests/components-form.sh"
 
-# A version number, for release.sh: a plugin of the model carries none (M3).
-SEMVER='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
 # The heading that opens a CHANGELOG of the model: « ## AAAA-MM-JJ » (M5).
 DATED_ENTRY='^## [0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])([[:space:]]|$)'
 NAME_FORM='^plugin-[a-z0-9]+(-[a-z0-9]+)*$'

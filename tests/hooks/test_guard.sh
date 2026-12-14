@@ -11,6 +11,9 @@ new_tmp
 W=$TMP
 managed=$W/plugin-essai onmain=$W/plugin-main nogit=$W/plugin-sans-git
 market=$W/claude-plugins open=$W/claude-plugins-ouverte other=$W/ailleurs
+# Copies whose marker market-open did not write: one left by a publication of an earlier
+# plugin-forge (release-open wrote the plugin's name), one empty. Neither opens the copy.
+pub=$W/claude-plugins-publication blank=$W/claude-plugins-marqueur-vide
 
 # repo <dir> <branch>: a throwaway repository with one commit, on <branch>.
 repo() {
@@ -24,12 +27,15 @@ mkdir -p "$managed/docs/memoire" "$managed/sub/dir"
 repo "$onmain" main
 mkdir -p "$onmain/docs/memoire"
 mkdir -p "$nogit/docs/memoire"
-for copy in "$market" "$open"; do
+for copy in "$market" "$open" "$pub" "$blank"; do
   repo "$copy" ajout
   mkdir -p "$copy/.claude-plugin"
   printf '{\n  "name": "soon",\n  "owner": {"name": "Soon"},\n  "plugins": []\n}\n' >"$copy/.claude-plugin/marketplace.json"
 done
-: >"$open/.git/plugin-forge-publication"
+# The marker as market-open writes it: the word « catalogue », then the time.
+printf 'catalogue 2026-12-07T10:00:00Z\n' >"$open/.git/plugin-forge-publication"
+printf 'plugin-essai 2026-12-07T09:00:00Z\n' >"$pub/.git/plugin-forge-publication"
+: >"$blank/.git/plugin-forge-publication"
 # approve <dir>: a cadrage and a plan that carries Soon's approval of that cadrage.
 approve() {
   printf '# Cadrage — essai\n' >"$1/docs/memoire/CADRAGE.md"
@@ -295,15 +301,15 @@ expect_silent_allow "permis : un outil que la garde ne juge pas"
 run_hook "$GUARD" '{"cwd":"'"$managed"'","tool_name":"Bash","tool_input":{"command":"git push --for'
 expect_blocked "refusé : JSON illisible dans un dépôt géré"
 
-echo "-- copie de la marketplace soon, hors publication"
+echo "-- copie de la marketplace soon, fermée"
 file_refused Edit file_path "$market/.claude-plugin/marketplace.json"
 file_refused Write file_path "$market/README.md"
 file_refused NotebookEdit notebook_path "$market/notes.ipynb"
 file_refused Write file_path "$market/plugins/nouveau/fiche.md" "$market"
 refused 'git commit -am "ajoute un plugin"' "$market"
-# The refusal names the two ways in: a publication (release), a catalogue work (marketplace).
-has "le refus nomme le skill release" "$HOOK_STDERR" "skill release"
+# The refusal names the one way in: a catalogue work (marketplace). The release skill is gone.
 has "le refus nomme le skill marketplace" "$HOOK_STDERR" "skill marketplace"
+lacks "le refus ne nomme plus de publication par le skill release" "$HOOK_STDERR" "release"
 refused 'git push -u origin ajout' "$market"
 refused 'gh pr create --title "Ajout"' "$market"
 refused 'gh api -X PUT repos/{owner}/{repo}/contents/x -f message=m -f branch=ajout' "$market"
@@ -322,7 +328,16 @@ allowed 'gh api repos/soonlysoul/claude-plugins/contents/.claude-plugin/marketpl
 allowed 'gh pr view 3 -R soonlysoul/claude-plugins' "$other"
 allowed 'gh pr list --repo soonlysoul/claude-plugins'
 
-echo "-- copie de la marketplace soon, publication ouverte"
+echo "-- copie de la marketplace soon, marqueur qui n'est pas celui du catalogue"
+# A publication no longer opens the catalogue: only the marker of market-open does.
+for copy in "$pub" "$blank"; do
+  file_refused Edit file_path "$copy/.claude-plugin/marketplace.json"
+  refused 'git commit -am "ajoute un plugin"' "$copy"
+  refused 'git push -u origin ajout' "$copy"
+  refused 'gh pr create --title "Ajout"' "$copy"
+done
+
+echo "-- copie de la marketplace soon, ouverte par market-open"
 file_allowed Edit file_path "$open/.claude-plugin/marketplace.json"
 file_allowed Write file_path "$open/README.md"
 allowed 'git commit -am "ajoute un plugin"' "$open"

@@ -248,14 +248,20 @@ for id in hook-async-rewake-field hook-async-rewake-timeout hook-async-rewake-se
 done
 # The model names no other plugin where a sighting is attributed: « vu sur ce poste ».
 has "M26 dit d'où vient ce qui a été vu, sans nommer un autre plugin" "$source" "vu sur ce poste"
-# The catalogue soon (M23, M27): it changes only in a publication or a catalogue work, each opened by
-# its command after Soon's approval; the rule of the catalogue says where the work happens, where its
-# memory lives, the form of an entry, how a plugin leaves the catalogue, and what stays Soon's. What
-# strict validation accepts is a verified fact; what a machine does on update stays to verify.
-says 23 "la marketplace soon change pendant une publication, ouverte par sa commande" '`forge.sh release-open`'
-says 23 "… ou pendant un travail sur le catalogue, ouvert par sa commande" '`forge.sh market-open`'
-says 23 "… chacun après l'accord de Soon" "après l'accord de Soon"
+# The catalogue soon (M23, M27): it changes only in a catalogue work, opened by its command after
+# Soon's approval — the release skill is gone (Soon, 2026-12-14): the merge on main publishes, a
+# plugin enters the catalogue by /plugin-forge:marketplace. The rule of the catalogue says where the
+# work happens, where its memory lives, the form of an entry, how a plugin leaves the catalogue, and
+# what stays Soon's. What strict validation accepts is a verified fact; what a machine does on
+# update stays to verify.
+says 23 "la marketplace soon ne change que pendant un travail sur le catalogue" "ne change que pendant un travail sur le catalogue"
+says 23 "… ouvert par sa commande" '`forge.sh market-open`'
+says 23 "… après l'accord de Soon" "après l'accord de Soon"
 says 23 "renvoi à la règle du catalogue" "(M27)"
+says 23 "la fusion sur main publie" 'la fusion sur `main` publie'
+says 23 "un plugin entre au catalogue par le skill marketplace" "entre au catalogue par \`/plugin-forge:marketplace\`"
+lacks "M23 : plus de publication par le skill release" "$(rule 23)" "release-open"
+lacks "M23 : plus de renvoi au skill release" "$(rule 23)" "/plugin-forge:release"
 says 27 "titre" "### M27. Catalogue soon"
 says 27 "une copie complète du catalogue" "copie complète"
 says 27 "jamais la copie que Claude Code tient à jour" "Claude Code tient à jour"
