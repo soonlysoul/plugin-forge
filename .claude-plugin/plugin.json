@@ -1,6 +1,5 @@
 {
   "name": "plugin-forge",
-  "version": "0.1.0",
   "description": "Crée et modifie des plugins Claude Code, du cadrage à la pull request : inventaire, interview, plan, un seul accord, travail autonome testé, bilan.",
   "author": {
     "name": "Soon"
