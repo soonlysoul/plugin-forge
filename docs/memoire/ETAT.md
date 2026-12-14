@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 6. Catalogue : ni version ni étiquette attendues
-- dernière vérification verte : 2026-12-14, étape 5
+- étape suivante : 7. Faits de plateforme de la version
+- dernière vérification verte : 2026-12-14, étape 6
 - mis à jour : 2026-12-14
 
 ## Blocages ouverts

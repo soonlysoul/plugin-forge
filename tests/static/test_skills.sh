@@ -168,6 +168,9 @@ rule marketplace "le disque fait foi" "forge.sh resume"
 rule marketplace "une PR regroupe les changements" "one pull request"
 rule marketplace "une PR en conflit mise à jour sans push forcé" "never by a forced push"
 rule marketplace "une description vient du plugin.json" "forge.sh market-sync"
+rule marketplace "ni version dans une entrée ni étiquette attendue" "no version and no tag is expected"
+rule marketplace "un plugin.json versionné se corrige dans le plugin, par change" "still carries a \`version\` is a gap fixed in the plugin, by \`/plugin-forge:change\`"
+rule marketplace "un dépôt privé est une note : chaque poste connecté à GitHub" "every device that installs the plugin must be connected to GitHub"
 rule marketplace "sans AskUserQuestion, rien ne change" "Without \`AskUserQuestion\`"
 
 # marketplace: the frontier with change, the references it reads; no frontier with a release skill

@@ -169,3 +169,43 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : aucun code mort ; le comportement du catalogue reste couvert
 - tranché par : sous-agent, étape 5
 - révisable : oui
+
+## 2026-12-14 — market-add d'un plugin.json qui porte encore une version : refus ou avertissement ?
+
+- choix : avertissement (« attention : … porte encore la version X : la version est le commit de main, retirer le champ (M3) par /plugin-forge:change »), l'entrée s'écrit
+- alternatives écartées : refus, comme un nom qui diffère du dépôt ou hors modèle
+- raison : market-add refuse ce qui rendrait l'entrée elle-même fausse — nom, description, dépôt archivé ou illisible ; une version dans le plugin.json laisse l'entrée juste (elle ne porte jamais de version) et se retire dans le dépôt du plugin, par sa propre PR, qui peut venir après (nixos, engineering, klart : PR séparées du 2026-12-14) — comme l'étiquette, qui n'était qu'un avertissement ; market-status la compte comme écart, il reste visible jusqu'au retrait
+- tranché par : sous-agent, étape 6
+- révisable : oui
+
+## 2026-12-14 — market-add d'un dépôt privé : refus ou note ?
+
+- choix : note sur la sortie d'erreur (« note : dépôt X privé : chaque poste qui l'installe doit être connecté à GitHub (gh auth login, gh auth setup-git) »), l'entrée s'écrit
+- alternatives écartées : le refus d'avant (« le rendre public revient à Soon »)
+- raison : but de l'étape 6 : market-status et market-add notent sans écart un dépôt privé ; cadrage « dépôt privé au catalogue » (engineering et klart, privés, au catalogue le 2026-12-14)
+- tranché par : sous-agent, étape 6
+- révisable : oui
+
+## 2026-12-14 — market-status : une entrée qui porte la même version que son plugin.json
+
+- choix : écart, comme toute version dans l'entrée (« l'entrée porte la version X : retirer version de l'entrée, la version est le commit de main (M27) »)
+- alternatives écartées : toléré quand égal au plugin.json, comme avant
+- raison : M27 : une entrée ne porte pas de version ; le plugin.json n'en porte pas non plus (M3), l'égalité ne garantit plus rien
+- tranché par : sous-agent, étape 6
+- révisable : oui
+
+## 2026-12-14 — ms_unlisted : la version d'un plugin public hors du catalogue
+
+- choix : plus de version dans la ligne (« plugin public hors du catalogue : dépôt (nom) »), même quand le plugin.json en porte une
+- alternatives écartées : la montrer, ou la signaler en écart
+- raison : le plugin n'est pas au catalogue : son écart est d'en être absent ; sa version se signale quand il y entre (market-add avertit, market-status compte l'écart) ou par forge.sh check dans son dépôt
+- tranché par : sous-agent, étape 6
+- révisable : oui
+
+## 2026-12-14 — gh_tags et les étiquettes du faux gh
+
+- choix : gh_tags retiré de market.sh, plus aucun appelant ; fake_gh_plugin <fixtures> <dépôt> <nom> <description> [version] : plus d'étiquettes, plugin.json sans version sauf version donnée
+- alternatives écartées : garder gh_tags inutilisé ; garder l'ordre <version> <description>
+- raison : plus rien ne lit une étiquette ; l'ordre neuf fait du plugin.json sans version le cas par défaut, comme le modèle
+- tranché par : sous-agent, étape 6
+- révisable : oui

@@ -58,7 +58,7 @@
 - test : bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/integration/test_market.sh
 - vérification : bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/integration/test_market.sh
 - commit : feat(market): ni version ni étiquette attendues, dépôt privé noté
-- statut : à faire
+- statut : fait
 
 ### 7. Faits de plateforme de la version
 
@@ -98,6 +98,8 @@
 - hypothèse : une branche qui dure plusieurs jours reçoit une entrée par jour : changelog-add date au jour (FORGE_TODAY dans les tests) ; changelog-check ne lit que la première entrée ; à fusionner à la main si Soon veut une seule entrée par PR
 - hypothèse : un commit de mise au modèle (chore(modele)) n'ajoute pas de ligne : conform pose sa propre entrée quand la première n'est pas datée ; une PR de seule mise au modèle d'un plugin déjà daté ajoute la sienne à la livraison, que changelog-check exige
 - hypothèse : Étape 5 : le mode « publier » reste accepté par tests/memory-form.sh (MF_MODES), que chaque plugin du modèle porte : aucune mémoire ne l'utilise et plus rien ne l'ouvre, mais le retirer change le contrôle de forme de tous les plugins — à trancher par la session principale ou à l'étape 9
+- hypothèse : Étape 6 : la note d'un dépôt privé donne gh auth login et gh auth setup-git pour connecter un poste à GitHub ; la base de faits n'a aucun fait sur la lecture d'une source github privée par Claude Code (installation par les identifiants git du poste, mise à jour automatique en arrière-plan) : à vérifier sur la documentation du jour, au ré-audit ou à l'étape 7
+- hypothèse : Étape 6 : MODELE.md M27 ne dit rien d'un dépôt privé au catalogue (noté, pas un écart, chaque poste connecté à GitHub) : la règle vient du cadrage « dépôt privé au catalogue » ; à porter dans M27 à l'étape 7 (qui touche MODELE.md) ou à laisser au cadrage
 
 ## Gestes sortants
 
@@ -115,3 +117,5 @@
 - 2026-12-14 : étape 4 : CHANGELOG.md de plugin-forge gagne deux lignes sous l'entrée du 2026-12-14 (Ajouté : changelog-add et changelog-check ; Modifié : le parcours), écrites avec forge.sh changelog-add — hors de la liste des fichiers de l'étape, mais c'est la règle que l'étape pose ; l'étape 8 garde le README
 - 2026-12-14 : Étape 5 : test_self.sh — le CHANGELOG garde l'historique : une commande citée existe, ou une rubrique « ### Retiré » la nomme (la ligne Retiré du 2026-12-14 nomme les sept commandes release-*) ; l'entrée 0.1.0, qui cite forge.sh release-check, n'est pas réécrite
 - 2026-12-14 : Étape 5 : test_independence.sh rejoue test_market.sh à la place de test_release.sh retiré (la suite du catalogue lit la marketplace du poste) ; test_parcours.sh : PINNED sans release, budget 1626 → 1345 (moins les 281 octets de la description de release), épingle de marketplace 306 → 271 après sa description raccourcie
+- 2026-12-14 : Étape 6 : touche aussi tests/static/test_skills.sh (trois règles clés du skill marketplace : ni version ni étiquette, plugin.json versionné corrigé par change, dépôt privé noté), README.md (les seules lignes de market-status et market-add) et CHANGELOG.md (une ligne Modifié par changelog-add), hors de la liste de l'étape ; le reste du README reste à l'étape 8
+- 2026-12-14 : Étape 6 : test_market.sh — assertions changées parce que la règle a changé : plus d'étiquette attendue (ok de plugin-nixos sans version ni étiquette, l'écart « étiquette absente » de plugin-motion devient une note de dépôt privé, la lecture manquée du catalogue en ordre porte sur le dépôt au lieu des étiquettes) ; une entrée versionnée est un écart quelle que soit la version du plugin.json ; un plugin.json versionné est un écart (plugin-sql, 0.3.0) ; plugin-orphelin hors catalogue sans version affichée ; market-add : plus d'avertissement d'étiquette, avertissement de version pour plugin-neuf (description du fixture « Un plugin neuf | encore versionné. ») ; le dépôt privé passe du refus à l'entrée écrite avec une note ; le décompte reste 10 écarts

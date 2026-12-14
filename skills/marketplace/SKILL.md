@@ -15,7 +15,8 @@ disable-model-invocation: true
 6. **The disk is the authority**: `forge.sh resume <market-home>` first when a catalogue plan is under way.
 7. **One branch and one pull request** group every change of the plan: parallel catalogue PRs touch neighbouring lines and conflict. An open PR that conflicts is updated after Soon merges the other, by merging `origin/main` into its branch — never by a forced push.
 8. **A description comes from the plugin's `plugin.json`**: never write one by hand in `marketplace.json` — change the plugin (`/plugin-forge:change`), then `forge.sh market-sync`.
-9. **Speak French with Soon.** No secret in memory. Without `AskUserQuestion`: run `forge.sh market-status`, report, change nothing.
+9. **An entry carries no version and no tag is expected**: a plugin's version is the commit of its `main`, each merge publishes. A `plugin.json` that still carries a `version` is a gap fixed in the plugin, by `/plugin-forge:change` — `market-add` warns and writes the entry. A private repository is a note, not a gap: every device that installs the plugin must be connected to GitHub (`gh auth login`, `gh auth setup-git`).
+10. **Speak French with Soon.** No secret in memory. Without `AskUserQuestion`: run `forge.sh market-status`, report, change nothing.
 
 ## The tool
 
@@ -30,7 +31,7 @@ bash "${CLAUDE_PLUGIN_ROOT}/scripts/forge.sh" <command>
 ## Steps
 
 0. **The copy** — a full clone of `soonlysoul/claude-plugins`, by default `"$(forge.sh market-home)/claude-plugins"`: `gh repo clone soonlysoul/claude-plugins <copie>` when it is missing, else `git -C <copie> fetch origin`. A shallow copy is not enough: `market-status` says « non vérifié ».
-1. **State** — `forge.sh market-status <copie>`: read only, exit 1 on a gap. Summarize it to Soon in French: the gaps, the PRs that conflict, the public plugins not listed, the merged branches still there.
+1. **State** — `forge.sh market-status <copie>`: read only, exit 1 on a gap. Summarize it to Soon in French: the gaps, the PRs that conflict, the public plugins not listed, the merged branches still there, the notes — a private repository.
 2. **Memory** — the first time `forge.sh memory-init "$(forge.sh market-home)" catalogue soon`; once the previous plan is finished `forge.sh plan-new <market-home> catalogue`; a plan under way: `forge.sh resume <market-home>` and go where it says.
 3. **Questions**, one per call, only what is open: which plugins to add, remove or redirect, and to which successor; whether to set `forceRemoveDeletedPlugins`; which open PRs Soon merges first or closes; which repositories he will archive. Record each answer: `forge.sh cadrage-set <market-home> <clé> dit "<valeur>"`.
 4. **Plan** — `forge.sh plan-add <market-home> …` for each verifiable result — its test `forge.sh market-status <copie>`, red on the gap, or « aucun » for a gesture; its check `claude plugin validate <copie> --strict`: the branch from `origin/main`; the `market-*` commands; the README's prose re-read where `market-remove` printed « à relire »; the commit, the push, the pull request, `market-close`. `forge.sh plan-note <market-home> geste "<texte>"` for the push, the pull request and each PR to close.

@@ -272,3 +272,10 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-14 | 5 | bash tests/hooks/test_guard.sh | 1 | rouge de vérification sous charge ~20 : 9 cas attendus (marqueur de publication et marqueur vide ouvraient la copie, refus nommant release) + 3 médianes de latence au-delà de 10 ms, déjà rouges avant 
 2026-12-14 | 5 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/run-all.sh | 1 | suite rouge : 38 réussies, 1 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-14 | 5 | bash scripts/forge.sh reaudit | 1 | seule suite rouge de run-all, test_reaudit : écart bin-warns-in-strict (Claude Code 2.1.347 ne refuse plus bin/ en validation stricte), antérieur à l'étape ; test_guard vert seul et dans la suite une 
+2026-12-14 | bascule | forge.sh handoff | - | consigne de l'étape 6 donnée à un contexte neuf : Catalogue : ni version ni étiquette attendues
+2026-12-14 | 6 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/integration/test_market.sh | 1 | travail sur le catalogue : 402 réussis, 28 échoués, 0 sautés
+2026-12-14 | 6 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/static/test_skills.sh | 1 | skills : 171 réussis, 3 échoués, 0 sautés
+2026-12-14 | 6 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/integration/test_market.sh | 0 | travail sur le catalogue : 430 réussis, 0 échoués, 0 sautés
+2026-12-14 | 6 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/static/test_skills.sh | 0 | skills : 174 réussis, 0 échoués, 0 sautés
+2026-12-14 | 6 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/run-all.sh | 1 | suite rouge : 38 réussies, 1 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-14 | 6 | bash tests/integration/test_reaudit.sh | 1 | seule suite rouge de run-all, test_reaudit : écart bin-warns-in-strict (Claude Code 2.1.347 ne refuse plus bin/ en validation stricte), antérieur au plan, sans lien avec market.sh ; test_market 430/43
