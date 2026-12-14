@@ -239,3 +239,10 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | livraison | gh pr create --repo soonlysoul/plugin-forge | 0 | PR #7 ouverte : feat/releve-session → main
 2026-12-14 | plan | forge.sh plan-new | - | nouveau plan en mode modifier ; l'ancien, 9 étape(s), est gardé dans docs/memoire/plans/PLAN-2026-12-14.md
 2026-12-14 | audit | forge.sh audit | 0 | origine : Soon ; 0 écart(s) au modèle
+2026-12-14 | bascule | forge.sh handoff | - | consigne de l'étape 1 donnée à un contexte neuf : Modèle et contrôle : plus de champ version
+2026-12-14 | 1 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/integration/test_check.sh | 1 | contrôle des écarts au modèle : 115 réussis, 24 échoués, 0 sautés
+2026-12-14 | 1 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/integration/test_check.sh | 0 | contrôle des écarts au modèle : 139 réussis, 0 échoués, 0 sautés
+2026-12-14 | 1 | PLUGIN_UNDER_TEST=<copie au MODELE.md d'avant> bash tests/static/test_model.sh | 1 | modèle docs/MODELE.md : 277 réussis, 24 échoués — les nouvelles assertions de M3, M4, M5, M17, M27 mordent sur l'ancien modèle
+2026-12-14 | 1 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/static/test_model.sh | 0 | modèle docs/MODELE.md : 301 réussis, 0 échoués, 0 sautés
+2026-12-14 | 1 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/run-all.sh | 1 | suite rouge : 30 réussies, 9 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-14 | 1 | bash tests/integration/test_reaudit.sh et test_components.sh sur une copie de HEAD (git archive) | 1 | déjà rouges avant l'étape : bin-warns-in-strict en écart, ✔ Validation passed avec bin/ sur Claude Code 2.1.346

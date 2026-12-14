@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 1. Modèle et contrôle : plus de champ version
-- dernière vérification verte : 2026-12-09, étape 8
+- étape suivante : 2. Mise au modèle et charpente sans version
+- dernière vérification verte : 2026-12-14, étape 1
 - mis à jour : 2026-12-14
 
 ## Blocages ouverts

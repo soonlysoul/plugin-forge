@@ -55,6 +55,27 @@ lacks() { if [[ $2 != *"$3"* ]]; then pass "$1"; else fail "$1" "« $3 » ne dev
 # same <label> <actual> <expected>
 same() { if [[ $2 == "$3" ]]; then pass "$1"; else fail "$1" "attendu « $3 », obtenu « ${2:0:300} »"; fi; }
 
+# validate_strict <target>: `claude plugin validate <target> --strict`, its report on stdout — with
+# one exception (M17). A plugin of the model carries no version, the version is the commit of main
+# (M3), and the validator warns of that: « No version specified », for the manifest and, at the
+# root, for the entry of the local marketplace. A run whose warnings all say that, with no error,
+# passes, and its report ends with a line that says so; any other warning, any error fails. The
+# verdict is read in the validator's --json report. Exit 0 or the validator's code, 1 at least.
+validate_strict() {
+  local out rc
+  out=$(claude plugin validate "$1" --strict 2>&1) && { printf '%s\n' "$out"; return 0; }
+  rc=$?
+  printf '%s\n' "$out"
+  ((rc == 1)) || return "$rc"
+  claude plugin validate "$1" --strict --json 2>/dev/null | jq -e '
+    [.manifest, (.contents // [])[]] | map(select(type == "object")) as $reports
+    | [$reports[] | (.errors // [])[]] as $errors | [$reports[] | (.warnings // [])[]] as $warnings
+    | $errors == [] and ($warnings | length) > 0
+      and all($warnings[]; (.path | type == "string" and test("(^|→ )version$"))
+        and (.message | type == "string" and startswith("No version specified")))' >/dev/null 2>&1 || return 1
+  echo "toléré : « No version specified », seul avertissement — le modèle n'écrit pas de version, la version est le commit de main (M17)"
+}
+
 # run_hook <script> <stdin> [env assignments...]
 # Sets HOOK_STATUS, HOOK_STDOUT and HOOK_STDERR.
 run_hook() {

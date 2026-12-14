@@ -273,6 +273,43 @@ says 27 "fusions, archivages et désinstallations restent à Soon" "désinstalla
 says 27 "les gestes de Soon, donnés par market-commands" '`forge.sh market-commands`'
 cites 27 marketplace-github-source marketplace-version-in-plugin-json marketplace-renames marketplace-renames-chain-keys-first \
   marketplace-force-remove-deleted marketplace-force-remove-effect marketplace-renames-effect
+# The version is the commit of main (M3, M4, M5, M17, M27): no version field, a CHANGELOG that
+# opens on a dated entry, a strict validation that tolerates the one warning of a missing version
+# and no other, a catalogue entry without version and no tag expected — Soon's words, 2026-12-14.
+says 3 "pas de champ version" 'ne porte pas de champ `version`'
+says 3 "la version est le commit de main" 'la version d'"'"'un plugin est le commit de `main`'
+says 3 "chaque fusion sur main est une publication" 'chaque fusion sur `main` est une publication'
+says 3 "un champ version est un écart, quelle que soit sa valeur" "quelle que soit sa valeur, est un écart"
+lacks "M3 : plus de version SemVer" "$(rule 3)" "SemVer"
+cites 3 manifest-version-free-string manifest-missing-metadata-warns
+says 4 "l'entrée sans version : le plugin n'en porte aucune" "le plugin n'en porte aucune"
+says 4 "la validation de la racine avertit pour l'entrée aussi, avertissement toléré" "avertissement toléré (M17)"
+says 5 "la première entrée du CHANGELOG est datée" '`## AAAA-MM-JJ`'
+says 5 "… ajoutée par chaque pull request" "chaque pull request"
+says 5 "les entrées numérotées d'avant restent en dessous" '`## [x.y.z] — date`'
+lacks "M5 : plus d'entrée pour la version de plugin.json" "$(rule 5)" "entrée pour la version"
+says 17 "le seul avertissement toléré" "« No version specified »"
+says 17 "… et lui seul" "et lui seul"
+says 17 "tout autre avertissement, toute erreur reste un échec" "tout autre avertissement, toute erreur reste un échec"
+says 17 "la fonction qui en décide" '`validate_strict`'
+says 17 "… dans le harnais que chaque plugin porte" '`tests/lib.sh`'
+says 17 "… sur le rapport --json du validateur" "rapport \`--json\`"
+cites 17 cli-validate-json-report manifest-missing-metadata-warns
+says 27 "une entrée sans version : le plugin n'en porte aucune" "le plugin n'en porte aucune"
+says 27 "aucune étiquette attendue" "Aucune étiquette n'est attendue"
+lacks "M27 : plus de version de plugin.json qui l'emporte" "$(rule 27)" "qui l'emporte"
+# What M17 names exists: the function, in a harness file every plugin carries, called by the
+# suite and by the audit.
+ok "M17 nomme validate_strict, que tests/lib.sh définit" grep -qE '^validate_strict\(\) \{' "$PLUGIN_ROOT/tests/lib.sh"
+ok "… que tests/run-all.sh appelle" grep -qE 'validate_strict "\$target"' "$PLUGIN_ROOT/tests/run-all.sh"
+ok "… que l'audit appelle" grep -qE 'validate_strict "\$1"' "$PLUGIN_ROOT/scripts/lib/audit.sh"
+has "… tests/lib.sh est copié dans chaque plugin" "$(sed -n '/^HARNESS_FILES=/,/)$/p' "$PLUGIN_ROOT/scripts/lib/scaffold.sh")" "tests/lib.sh"
+for words in "besoin version = commit" "règle version" "validation stricte" "changelog"; do
+  ok "les mots de Soon, « $words », sont au cadrage" grep -qE "^- $words : " "$PLUGIN_ROOT/docs/memoire/CADRAGE.md"
+done
+has "M3, source : « besoin version = commit »" "$(rule 3 | grep '^- Source : ')" "« besoin version = commit »"
+has "M5, source : « changelog »" "$(rule 5 | grep '^- Source : ')" "« changelog »"
+has "M17, source : « validation stricte »" "$(rule 17 | grep '^- Source : ')" "« validation stricte »"
 checked=$(grep -ohE '^# M[0-9]+' "$PLUGIN_ROOT/scripts/lib/check.sh" "$PLUGIN_ROOT/tests/components-form.sh" | tr -d '# ' | sort -u | tr '\n' ' ')
 for n in 24 25 26; do has "un contrôle nomme la règle M$n" " $checked" " M$n "; done
 # The rules these three lean on say it: a hook on SessionStart (M8), the test of a state (M16).

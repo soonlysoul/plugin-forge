@@ -13,7 +13,7 @@
 - test : bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/integration/test_check.sh
 - vérification : bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/static/test_model.sh
 - commit : feat(modele): plus de champ version, la version est le commit
-- statut : à faire
+- statut : fait
 
 ### 2. Mise au modèle et charpente sans version
 
@@ -94,6 +94,7 @@
 - risque : la PR #7, ouverte, touche des fichiers voisins (PARCOURS, skills change et new, guard.sh) : conflit possible, réglé par fusion d'origin/main dans la branche
 - risque : le skill release retiré : une session ou une habitude qui l'appelle ne le trouve plus ; README et PARCOURS renvoient à la fusion et à /plugin-forge:marketplace
 - risque : les tests de latence des hooks échouent quand une autre suite charge le poste (leçon du 2026-12-09) : suite complète lancée poste calme
+- hypothèse : CHANGELOG de plugin-forge : l'entrée « ## [Non publié] » de la PR #7 devient « ## 2026-12-09 », date de l'ouverture de la PR #7 : avec la version = le commit, une fusion publie et « non publié » n'a plus de sens ; à rétablir si Soon préfère la garder
 
 ## Gestes sortants
 
@@ -102,4 +103,6 @@
 
 ## Écarts après l'accord
 
-- aucun
+- 2026-12-14 : l'étape 1 prend aussi la tolérance de validation de l'étape 3 (tests/run-all.sh, tests/static/test_manifest.sh, audit.sh) et la mise au modèle de plugin-forge lui-même de l'étape 8 (plugin.json sans version, entrée datée au CHANGELOG) : sa propre suite contrôle plugin-forge (test_self.sh : forge check, validate --strict), elle ne peut être verte qu'avec les trois ; deux commits, feat(modele) puis chore(modele) ; l'étape 3 garde ce qui reste, l'étape 8 le README
+- 2026-12-14 : étape 1 : la suite reste rouge (30 réussies, 9 échouées) sur ce que les étapes 2 et 5 changent : test_scaffold, test_create, test_change, test_components, test_context_plugin et test_usage_memory, parce que scaffold et conform écrivent encore une version et une entrée « ## [x.y.z] » (étape 2) ; test_release, parce que release.sh exige et écrit une version (étape 5) ; test_independence, qui les rejoue. Leurs appels directs à claude plugin validate --strict passeront à validate_strict quand la charpente perdra sa version (étape 2, ou le reste de l'étape 3)
+- 2026-12-14 : hors du plan version : test_reaudit et le contrôle bin/ de test_components échouent déjà sur HEAD (4afb1b3) : Claude Code 2.1.346 ne refuse plus bin/ en strict, le fait bin-warns-in-strict est en écart au ré-audit ; à trancher par /plugin-forge:reaudit, pas dans ce plan

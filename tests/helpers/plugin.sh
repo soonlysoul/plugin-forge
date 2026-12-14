@@ -2,18 +2,20 @@
 # A throwaway plugin that follows the model, built by hand: the tests of `check` must not lean on
 # the scaffold they will later judge. Needs tests/helpers/forge.sh.
 
-# make_plugin <dir> [name]: a conforming plugin without component, in its own git repository.
+# make_plugin <dir> [name]: a conforming plugin without component, in its own git repository. Like
+# every plugin of the model it carries no version — the version is the commit of main — and its
+# CHANGELOG opens on a dated entry (M3, M5).
 make_plugin() {
   local d=$1 name=${2:-plugin-essai}
   mkdir -p "$d/.claude-plugin" "$d/tests/static"
-  jq -n --arg n "$name" '{name: $n, version: "0.1.0", description: "Plugin d’essai.", author: {name: "Soon"},
+  jq -n --arg n "$name" '{name: $n, description: "Plugin d’essai.", author: {name: "Soon"},
     homepage: ("https://github.com/soonlysoul/" + $n), repository: ("https://github.com/soonlysoul/" + $n),
     license: "MIT", keywords: ["essai"]}' >"$d/.claude-plugin/plugin.json"
   jq -n --arg n "$name" '{name: $n, description: "Marketplace locale.", owner: {name: "Soon"},
     plugins: [{name: $n, source: "./", description: "Plugin d’essai."}]}' >"$d/.claude-plugin/marketplace.json"
   cp "$PLUGIN_ROOT/LICENSE" "$d/LICENSE"
   printf '# %s\n\nPlugin d’essai.\n\n## Installation\n\n```\n/plugin install %s@soon\n```\n' "$name" "$name" >"$d/README.md"
-  printf '# Journal des versions\n\n## [0.1.0] — non publiée\n\n- Charpente.\n' >"$d/CHANGELOG.md"
+  printf '# Journal des modifications\n\n## 2026-12-07\n\n### Ajouté\n\n- Charpente.\n' >"$d/CHANGELOG.md"
   printf '.claude/settings.local.json\n' >"$d/.gitignore"
   cp "$PLUGIN_ROOT/tests/lib.sh" "$PLUGIN_ROOT/tests/memory-form.sh" "$PLUGIN_ROOT/tests/components-form.sh" "$PLUGIN_ROOT/tests/run-all.sh" "$d/tests/"
   cp "$PLUGIN_ROOT/tests/static/test_manifest.sh" "$PLUGIN_ROOT/tests/static/test_memory.sh" "$PLUGIN_ROOT/tests/static/test_components.sh" "$d/tests/static/"
