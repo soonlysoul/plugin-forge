@@ -2,13 +2,13 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 3. Validation stricte qui tolère le seul avis de version
-- dernière vérification verte : 2026-12-14, étape 2
+- étape suivante : 5. Retrait du skill release
+- dernière vérification verte : 2026-12-14, étape 4
 - mis à jour : 2026-12-14
 
 ## Blocages ouverts
 
-- aucun
+- étape 3 : sans objet : tout son contenu a été fait à l'étape 1 (écart du 2026-12-14) — validate_strict dans tests/lib.sh, run-all.sh et audit.sh, test_self.sh 307/307 et test_manifest.sh verts au journal de l'étape 1 ; ms_validate de market.sh valide le catalogue, dont les entrées github ne portent pas de version : rien à tolérer
 
 ## Hypothèses à confirmer
 

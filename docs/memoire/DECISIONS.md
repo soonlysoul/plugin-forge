@@ -129,3 +129,27 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : le dossier du plugin change à chaque mise à jour et bin/ fait échouer la validation stricte ; le lanceur n'a besoin que de claude : les hooks viennent du plugin installé
 - tranché par : Soon (« les deux »), la forme par Claude
 - révisable : oui
+
+## 2026-12-14 — où vivent les commandes du CHANGELOG
+
+- choix : nouvelle bibliothèque scripts/lib/changelog.sh : changelog-add et changelog-check
+- alternatives écartées : scaffold.sh, qui écrit des fichiers sans git ; une option de forge.sh check
+- raison : deux commandes, dont une qui lit git ; scaffold.sh garde changelog_entry et changelog_text, que changelog-add réutilise
+- tranché par : sous-agent, étape 4
+- révisable : oui
+
+## 2026-12-14 — ce que changelog-check exige
+
+- choix : au moins une ligne de liste neuve sous la première entrée, datée, depuis le point de départ de la branche (merge-base avec origin/main, sinon main), lue dans les commits
+- alternatives écartées : CHANGELOG.md différent de la pointe de la base ; l'arbre de travail compté
+- raison : main peut avoir bougé depuis la branche, et une ligne sous une entrée ancienne n'est pas celle de la PR ; une ligne non commitée ne part pas avec la poussée : la sortie le dit
+- tranché par : sous-agent, étape 4
+- révisable : oui
+
+## 2026-12-14 — rubriques admises par changelog-add
+
+- choix : Ajouté, Modifié, Corrigé, Retiré, écrites telles quelles, dans cet ordre dans l'entrée ; toute autre refusée (sortie 2)
+- alternatives écartées : toutes celles de Keep a Changelog (Obsolète, Sécurité) ; casse indifférente
+- raison : le code (release.sh, conform, scaffold) emploie Ajouté, Modifié, Corrigé ; Retiré sert au retrait de release à l'étape 5 ; une forme unique garde l'ordre stable
+- tranché par : sous-agent, étape 4
+- révisable : oui

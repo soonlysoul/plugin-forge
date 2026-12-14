@@ -252,3 +252,13 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-14 | 2 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/integration/test_change.sh | 0 | modifier un plugin tiers : audit et mise au modèle : 51 réussis, 0 échoués, 0 sautés
 2026-12-14 | 2 | bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/run-all.sh | 1 | suite rouge : 36 réussies, 3 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-14 | 2 | lecture de la suite complète | - | rouges restants : test_release (étape 5), test_reaudit (bin-warns-in-strict, déjà rouge avant le plan), test_independence par test_release seul ; test_components vert, son contrôle bin/ par l'avertiss
+2026-12-14 | bascule | forge.sh handoff | - | consigne de l'étape 3 donnée à un contexte neuf : Validation stricte qui tolère le seul avis de version
+2026-12-14 | bascule | forge.sh handoff | - | consigne de l'étape 4 donnée à un contexte neuf : CHANGELOG daté à chaque PR
+2026-12-14 | 4 | bash tests/integration/test_changelog.sh | 1 | CHANGELOG : une entrée datée par pull request : 41 réussis, 57 échoués, 0 sautés
+2026-12-14 | 4 | bash tests/static/test_parcours.sh | 1 | règles du parcours : gestes sous accord valide, un contexte par étape, changement de session, CHANGELOG de chaque PR : 97 réussis, 12 échoués, 0 sautés
+2026-12-14 | 4 | bash tests/integration/test_changelog.sh | 0 | CHANGELOG : une entrée datée par pull request : 98 réussis, 0 échoués, 0 sautés
+2026-12-14 | 4 | bash tests/static/test_parcours.sh | 0 | règles du parcours : gestes sous accord valide, un contexte par étape, changement de session, CHANGELOG de chaque PR : 109 réussis, 0 échoués, 0 sautés
+2026-12-14 | 4 | bash tests/run-all.sh | 1 | suite rouge : 36 réussies, 4 échouées, 1 sautées, 0 bloquées, 0 alertes
+2026-12-14 | 4 | bash tests/hooks/test_yield.sh | 0 | hook de relève : 241 réussis, 0 échoués, 0 sautés
+2026-12-14 | 4 | bash tests/integration/test_self.sh | 0 | plugin-forge suit son propre modèle : 307 réussis, 0 échoués, 0 sautés
+2026-12-14 | 4 | bash tests/hooks/test_yield.sh | 0 | test_yield rouge dans la suite complète (médianes 10 à 19 ms, seuil 10 ms, charge moyenne ~13) et vert seul, 241 réussis : latence sous charge, hors de l'étape

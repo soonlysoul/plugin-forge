@@ -4,11 +4,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas
 
 ## 2026-12-14
 
+### Ajouté
+
+- `forge.sh changelog-add <dir> <rubrique> <texte>` écrit une ligne sous l'entrée du jour du CHANGELOG, dans la rubrique Ajouté, Modifié, Corrigé ou Retiré : il pose l'entrée `## AAAA-MM-JJ` en tête et la rubrique à sa place quand elles manquent, ne double pas une ligne déjà là et ne commite rien. `forge.sh changelog-check <dir> [base]` contrôle à la livraison que la branche, depuis `origin/main` (sinon `main`), ajoute une ligne sous la première entrée, datée ; il lit les commits, depuis un worktree aussi.
+
 ### Modifié
 
 - Plus de numéro de version : la version d'un plugin est le commit de `main`, chaque fusion sur `main` est une publication que les postes en mise à jour automatique reçoivent seuls. Le modèle ne veut plus de champ `version` dans `plugin.json` (M3) ni dans l'entrée d'une marketplace (M4, M27), et n'attend plus d'étiquette pour publier ; `forge.sh check` signale un champ `version`, quelle que soit sa valeur. plugin-forge lui-même n'en porte plus.
 - Le CHANGELOG s'ouvre sur une entrée datée, `## AAAA-MM-JJ`, que chaque pull request complète (M5) ; les entrées numérotées d'avant restent en dessous. `forge.sh check` signale une première entrée non datée, et non plus une entrée manquante pour la version de `plugin.json`.
 - Validation stricte (M17) : sans version, `claude plugin validate --strict` échoue sur le seul avertissement « No version specified » (constaté sur Claude Code 2.1.346). La suite le tolère, et lui seul : `validate_strict`, dans `tests/lib.sh` que chaque plugin porte, lit le rapport `--json` du validateur et échoue sur tout autre avertissement, sur toute erreur ; `tests/run-all.sh` et `forge.sh audit` s'en servent.
+- Chaque pull request de `new` et de `change` ajoute ses lignes au CHANGELOG : chaque étape fonctionnelle, ou la livraison, avec `forge.sh changelog-add` ; `forge.sh changelog-check` est une condition de fin et passe avant la poussée (`docs/PARCOURS.md`, skills `new` et `change`). Le bilan dit que la fusion sur `main` publie, et renvoie un plugin absent du catalogue à `/plugin-forge:marketplace`.
 
 ## 2026-12-09
 
