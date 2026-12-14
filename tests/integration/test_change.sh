@@ -54,7 +54,15 @@ same "interpréteur portable" "$(head -n 1 "$d/scripts/lint.sh")" "#!/usr/bin/en
 has "skill : name ramené au dossier" "$(cat "$d/skills/review/SKILL.md")" "name: review"
 lacks "agent : champ ignoré retiré" "$(cat "$d/agents/reader.md")" "permissionMode"
 [[ -f $d/tests/run-all.sh && -f $d/tests/memory-form.sh ]] && pass "harnais posé" || fail "harnais posé"
-has "CHANGELOG : entrée de la version" "$(cat "$d/CHANGELOG.md")" "## [1.2.0]"
+# M3, M5: no version — the plugin's was 1.2.0 —, a CHANGELOG that opens on an entry dated the day.
+ok "version retirée du manifeste : la version est le commit de main" jq -e 'has("version") | not' "$pj"
+same "le retrait de la version va dans le commit du manifeste" \
+  "$(git -C "$d" log --format= -p --grep='^chore(modele): manifeste$' -- .claude-plugin/plugin.json | grep -c '^-.*"version": "1.2.0"')" "1"
+changelog=$(cat "$d/CHANGELOG.md")
+same "CHANGELOG : l'entrée du jour en tête" "$(grep -m 1 '^## ' <<<"$changelog")" "## $FORGE_TODAY"
+has "CHANGELOG : la reprise dite sous l'entrée du jour" "$changelog" $'### Modifié\n\n- Reprise du plugin d\'origine et mise au modèle des plugins de Soon, sans changement de comportement.'
+lacks "CHANGELOG : aucun numéro de version" "$changelog" "1.2.0"
+lacks "CHANGELOG : aucun versionnage SemVer annoncé" "$changelog" "SemVer"
 model=$(git -C "$d" log --format=%s | grep -c '^chore(modele): ')
 ((model >= 5)) && pass "mise au modèle en commits séparés ($model)" || fail "mise au modèle en commits séparés" "$model commit(s) chore(modele)"
 same "aucun doublon parmi ces commits" "$(git -C "$d" log --format=%s | grep '^chore(modele): ' | sort | uniq -d)" ""
@@ -76,7 +84,8 @@ first_feat=$(grep -n '^feat' <<<"$subjects" | head -n 1 | cut -d: -f1)
 last_model=$(grep -n '^chore(modele): ' <<<"$subjects" | tail -n 1 | cut -d: -f1)
 ((last_model < first_feat)) && pass "les commits de mise au modèle précèdent le commit fonctionnel" || fail "les commits de mise au modèle précèdent le commit fonctionnel" "$subjects"
 if command -v claude >/dev/null 2>&1; then
-  ok "validation stricte du plugin mis au modèle" claude plugin validate "$d" --strict
+  # M17: strict validation, the warning « No version specified » alone tolerated.
+  ok "validation stricte du plugin mis au modèle, au seul avis de version près" validate_strict "$d"
   OUT=$(bash "$d/tests/run-all.sh" 2>&1); rc=$?
   same "la suite du plugin mis au modèle est verte" "$rc" "0"
 else

@@ -434,7 +434,8 @@ ok "aucun écart au modèle" forge check "$d"
 ok "déclencheurs en ordre" forge triggers "$d"
 ok "mémoire en forme" forge memory-check "$d"
 if command -v claude >/dev/null 2>&1; then
-  ok "validation stricte du plugin" claude plugin validate "$d" --strict
+  # M17: strict validation, the warning « No version specified » alone tolerated.
+  ok "validation stricte du plugin, au seul avis de version près" validate_strict "$d"
   OUT=$(cd "$d" && bash tests/run-all.sh 2>&1); rc=$?
   same "la suite du plugin sort 0" "$rc" "0"
   has "verdict de sa suite" "$(tail -n 1 <<<"$OUT")" "suite verte"

@@ -22,7 +22,7 @@
 - test : bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/integration/test_scaffold.sh
 - vérification : bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/integration/test_change.sh
 - commit : feat(conform): retirer la version, dater le CHANGELOG
-- statut : à faire
+- statut : fait
 
 ### 3. Validation stricte qui tolère le seul avis de version
 
@@ -106,3 +106,6 @@
 - 2026-12-14 : l'étape 1 prend aussi la tolérance de validation de l'étape 3 (tests/run-all.sh, tests/static/test_manifest.sh, audit.sh) et la mise au modèle de plugin-forge lui-même de l'étape 8 (plugin.json sans version, entrée datée au CHANGELOG) : sa propre suite contrôle plugin-forge (test_self.sh : forge check, validate --strict), elle ne peut être verte qu'avec les trois ; deux commits, feat(modele) puis chore(modele) ; l'étape 3 garde ce qui reste, l'étape 8 le README
 - 2026-12-14 : étape 1 : la suite reste rouge (30 réussies, 9 échouées) sur ce que les étapes 2 et 5 changent : test_scaffold, test_create, test_change, test_components, test_context_plugin et test_usage_memory, parce que scaffold et conform écrivent encore une version et une entrée « ## [x.y.z] » (étape 2) ; test_release, parce que release.sh exige et écrit une version (étape 5) ; test_independence, qui les rejoue. Leurs appels directs à claude plugin validate --strict passeront à validate_strict quand la charpente perdra sa version (étape 2, ou le reste de l'étape 3)
 - 2026-12-14 : hors du plan version : test_reaudit et le contrôle bin/ de test_components échouent déjà sur HEAD (4afb1b3) : Claude Code 2.1.346 ne refuse plus bin/ en strict, le fait bin-warns-in-strict est en écart au ré-audit ; à trancher par /plugin-forge:reaudit, pas dans ce plan
+- 2026-12-14 : étape 2 : touche aussi tests/integration/test_components.sh, test_context_plugin.sh et test_usage_memory.sh, hors de la liste de l'étape : leur appel direct à claude plugin validate --strict sur un plugin créé passe à validate_strict (la règle M17 a changé, ce n'est pas un affaiblissement) ; test_components n'attend plus 0.1.0 dans le manifeste et vérifie qu'il reste sans champ version
+- 2026-12-14 : étape 2 : conform remplace aussi, mot pour mot, l'en-tête que l'ancienne charpente écrivait au CHANGELOG (« # Journal des versions » et la phrase « versionnage SemVer ») par celui du modèle, sans numéro de version ; tout autre en-tête reste tel quel. Même commit « chore(modele): fichiers racine » que l'entrée datée
+- 2026-12-14 : étape 2 : le contrôle « fait de plateforme : bin/ fait échouer la validation stricte » de test_components passe désormais pour une autre raison : la charpente n'a plus de version, et claude plugin validate --strict échoue sur « No version specified », pas sur bin/ (Claude Code 2.1.346 n'en fait plus qu'une note). Le passer à validate_strict lui rendrait son sens — et son rouge d'avant le plan ; ce changement a été refusé dans le contexte de l'étape 2 (consigne : ne pas toucher au contrôle bin/) : à trancher avec le ré-audit du fait bin-warns-in-strict

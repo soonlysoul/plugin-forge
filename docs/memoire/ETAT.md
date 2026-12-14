@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 2. Mise au modèle et charpente sans version
-- dernière vérification verte : 2026-12-14, étape 1
+- étape suivante : 3. Validation stricte qui tolère le seul avis de version
+- dernière vérification verte : 2026-12-14, étape 2
 - mis à jour : 2026-12-14
 
 ## Blocages ouverts

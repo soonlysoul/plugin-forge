@@ -166,14 +166,16 @@ ok "add eval" forge add "$d" eval relit-migration --skill review --prompt "Relis
 has "le coût d'une éval est annoncé" "$OUT" "bras"
 present eval evals/relit-migration/prompt.md evals/relit-migration/graders/criteria.md evals/relit-migration/graders/skill-fired.md
 [[ ! -e $d/evals/results ]] && pass "aucune éval n'est lancée" || fail "aucune éval n'est lancée"
-same "le manifeste garde ses champs du modèle" "$(jq -r '[.name, .version, .author.name, .license] | join(" ")' "$d/.claude-plugin/plugin.json")" "plugin-essai 0.1.0 Soon MIT"
+same "le manifeste garde ses champs du modèle" "$(jq -r '[.name, .author.name, .license] | join(" ")' "$d/.claude-plugin/plugin.json")" "plugin-essai Soon MIT"
+ok "le manifeste reste sans champ version (M3)" jq -e 'has("version") | not' "$d/.claude-plugin/plugin.json"
 [[ ! -d $d/.git ]] && pass "add ne crée pas de dépôt et ne commite rien" || fail "add ne crée pas de dépôt et ne commite rien"
 
 # The whole plugin: no gap, strict validation, every kind seen by the validator, its own suite.
 ok "tous les composants : aucun écart au modèle" forge check "$d"
 same "components_form_errors : rien" "$(components_form_errors "$d")" ""
 if command -v claude >/dev/null 2>&1; then
-  ok "validation stricte du plugin complet" claude plugin validate "$d" --strict
+  # M17: strict validation, the warning « No version specified » alone tolerated.
+  ok "validation stricte du plugin complet, au seul avis de version près" validate_strict "$d"
   provides=$(claude plugin validate "$d" --json 2>/dev/null | jq -r '.provides | to_entries[] | select(.value | length > 0) | .key' | tr '\n' ' ')
   for key in modules hooks mcpServers lspServers monitors skills commands agents outputStyles themes workflows; do
     has "le validateur déclare $key" " $provides" " $key "
