@@ -237,3 +237,5 @@ Une ligne par fait : date | étape | commande | code de sortie | ligne décisive
 2026-12-09 | 8 | bash scripts/forge.sh memory-check . | 0 | mémoire en forme
 2026-12-09 | 8 | bash tests/run-all.sh | 0 | suite verte : 39 réussies, 0 échouées, 1 sautées, 0 bloquées, 0 alertes
 2026-12-09 | livraison | gh pr create --repo soonlysoul/plugin-forge | 0 | PR #7 ouverte : feat/releve-session → main
+2026-12-14 | plan | forge.sh plan-new | - | nouveau plan en mode modifier ; l'ancien, 9 étape(s), est gardé dans docs/memoire/plans/PLAN-2026-12-14.md
+2026-12-14 | audit | forge.sh audit | 0 | origine : Soon ; 0 écart(s) au modèle

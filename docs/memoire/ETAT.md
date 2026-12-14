@@ -1,10 +1,10 @@
 # État — plugin-forge
 
 - mode : modifier
-- phase : bilan
-- étape suivante : bilan
+- phase : travail
+- étape suivante : 1. Modèle et contrôle : plus de champ version
 - dernière vérification verte : 2026-12-09, étape 8
-- mis à jour : 2026-12-09
+- mis à jour : 2026-12-14
 
 ## Blocages ouverts
 
