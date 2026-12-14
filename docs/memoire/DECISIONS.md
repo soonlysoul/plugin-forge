@@ -225,3 +225,11 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : une seule sonde prouve les deux avertissements que M4 et M17 tolèrent et l'absence de tout autre ; elle échoue dès qu'un manifeste porte une version (copie faussée vue en écart)
 - tranché par : sous-agent de l'étape 7
 - révisable : oui
+
+## 2026-12-14 — Le README résume-t-il les règles de version du modèle ?
+
+- choix : Oui : un paragraphe de « Le modèle et l'outil » cite M3, M4, M5, M17 et M27
+- alternatives écartées : renvoyer à docs/MODELE.md seulement
+- raison : Soon lit le README, pas MODELE.md ; un plugin créé ou modifié par plugin-forge n'a plus de version, et son README doit le dire ; test_self.sh contrôle que chaque règle citée existe dans MODELE.md
+- tranché par : Claude, sous-agent de l'étape 8
+- révisable : oui

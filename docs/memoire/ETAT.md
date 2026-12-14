@@ -2,8 +2,8 @@
 
 - mode : modifier
 - phase : travail
-- étape suivante : 8. plugin-forge lui-même sans version
-- dernière vérification verte : 2026-12-14, étape 7
+- étape suivante : 9. Vérifications finales
+- dernière vérification verte : 2026-12-14, étape 8
 - mis à jour : 2026-12-14
 
 ## Blocages ouverts
