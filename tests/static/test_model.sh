@@ -287,8 +287,9 @@ says 3 "la version est le commit de main" 'la version d'"'"'un plugin est le com
 says 3 "chaque fusion sur main est une publication" 'chaque fusion sur `main` est une publication'
 says 3 "un champ version est un écart, quelle que soit sa valeur" "quelle que soit sa valeur, est un écart"
 lacks "M3 : plus de version SemVer" "$(rule 3)" "SemVer"
-cites 3 manifest-version-free-string manifest-missing-metadata-warns
+cites 3 manifest-version-free-string manifest-missing-metadata-warns manifest-version-absent-warns manifest-version-absent-commit
 says 4 "l'entrée sans version : le plugin n'en porte aucune" "le plugin n'en porte aucune"
+cites 4 manifest-version-absent-warns
 says 4 "la validation de la racine avertit pour l'entrée aussi, avertissement toléré" "avertissement toléré (M17)"
 says 5 "la première entrée du CHANGELOG est datée" '`## AAAA-MM-JJ`'
 says 5 "… ajoutée par chaque pull request" "chaque pull request"
@@ -300,9 +301,18 @@ says 17 "tout autre avertissement, toute erreur reste un échec" "tout autre ave
 says 17 "la fonction qui en décide" '`validate_strict`'
 says 17 "… dans le harnais que chaque plugin porte" '`tests/lib.sh`'
 says 17 "… sur le rapport --json du validateur" "rapport \`--json\`"
-cites 17 cli-validate-json-report manifest-missing-metadata-warns
+cites 17 cli-validate-json-report manifest-missing-metadata-warns manifest-version-absent-warns
 says 27 "une entrée sans version : le plugin n'en porte aucune" "le plugin n'en porte aucune"
 says 27 "aucune étiquette attendue" "Aucune étiquette n'est attendue"
+cites 27 manifest-version-absent-commit
+# A private repository in the catalogue is noted, not a gap (Soon, 2026-12-14): each machine that
+# installs it is connected to GitHub, the git credentials being the machine's own.
+says 27 "un dépôt privé au catalogue est noté, sans être un écart" "sans en faire un écart"
+says 27 "… par market-status" '`forge.sh market-status`'
+says 27 "… chaque poste connecté à GitHub" '`gh auth login` puis `gh auth setup-git`'
+cites 27 marketplace-private-github-credential-helper
+has "M27, source : « dépôt privé au catalogue »" "$(rule 27 | grep '^- Source : ')" "« dépôt privé au catalogue »"
+ok "… une ligne du cadrage" grep -qE "^- dépôt privé au catalogue : " "$PLUGIN_ROOT/docs/memoire/CADRAGE.md"
 lacks "M27 : plus de version de plugin.json qui l'emporte" "$(rule 27)" "qui l'emporte"
 # What M17 names exists: the function, in a harness file every plugin carries, called by the
 # suite and by the audit.

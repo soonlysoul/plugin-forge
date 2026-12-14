@@ -67,7 +67,7 @@
 - test : bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/tests/static/test_facts.sh
 - vérification : bash /home/soon/Documents/plugins/chantiers/plugin-forge-version-commit/scripts/forge.sh facts check
 - commit : feat(faits): la version absente, avertissement et commit
-- statut : à faire
+- statut : fait
 
 ### 8. plugin-forge lui-même sans version
 
@@ -119,3 +119,4 @@
 - 2026-12-14 : Étape 5 : test_independence.sh rejoue test_market.sh à la place de test_release.sh retiré (la suite du catalogue lit la marketplace du poste) ; test_parcours.sh : PINNED sans release, budget 1626 → 1345 (moins les 281 octets de la description de release), épingle de marketplace 306 → 271 après sa description raccourcie
 - 2026-12-14 : Étape 6 : touche aussi tests/static/test_skills.sh (trois règles clés du skill marketplace : ni version ni étiquette, plugin.json versionné corrigé par change, dépôt privé noté), README.md (les seules lignes de market-status et market-add) et CHANGELOG.md (une ligne Modifié par changelog-add), hors de la liste de l'étape ; le reste du README reste à l'étape 8
 - 2026-12-14 : Étape 6 : test_market.sh — assertions changées parce que la règle a changé : plus d'étiquette attendue (ok de plugin-nixos sans version ni étiquette, l'écart « étiquette absente » de plugin-motion devient une note de dépôt privé, la lecture manquée du catalogue en ordre porte sur le dépôt au lieu des étiquettes) ; une entrée versionnée est un écart quelle que soit la version du plugin.json ; un plugin.json versionné est un écart (plugin-sql, 0.3.0) ; plugin-orphelin hors catalogue sans version affichée ; market-add : plus d'avertissement d'étiquette, avertissement de version pour plugin-neuf (description du fixture « Un plugin neuf | encore versionné. ») ; le dépôt privé passe du refus à l'entrée écrite avec une note ; le décompte reste 10 écarts
+- 2026-12-14 : Étape 7 : MODELE.md cite aussi manifest-version-absent-warns en M4 (son contrôle dit l'avertissement de l'entrée à la racine) et manifest-version-absent-commit en M27 (l'entrée github sans version suit le commit) ; M27 gagne la phrase du dépôt privé noté, sa raison, sa source Soon « dépôt privé au catalogue » et, dans son contrôle, « dépôt privé noté sans écart » ; test_model.sh contrôle ces citations

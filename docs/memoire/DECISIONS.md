@@ -209,3 +209,19 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : plus rien ne lit une étiquette ; l'ordre neuf fait du plugin.json sans version le cas par défaut, comme le modèle
 - tranché par : sous-agent, étape 6
 - révisable : oui
+
+## 2026-12-14 — Statut des faits manifest-version-absent-commit et marketplace-private-github-credential-helper, lus dans la documentation du jour ?
+
+- choix : to-verify, avec « Fallback: » dans l'énoncé, cités « à vérifier … secours … » dans MODELE.md
+- alternatives écartées : verified sans sonde, comme les faits de documentation relevés sur 2.1.337 (manifest-key-default-combination…)
+- raison : l'en-tête de MODELE.md : un fait que la documentation dit et qu'aucune sonde gratuite ne prouve est « à vérifier » ; aucune des six sortes de sonde n'installe ni ne met à jour un plugin, et aucune n'atteint un dépôt privé ; l'essai isolé est noté « vu sur ce poste » dans l'énoncé
+- tranché par : sous-agent de l'étape 7 (hypothèse, valeur recommandée)
+- révisable : oui : si Soon veut qu'un fait lu dans la documentation et vu sur ce poste soit acquis, passer les deux à verified et retirer « à vérifier » de M3 et M27
+
+## 2026-12-14 — Quelle sonde pour manifest-version-absent-warns ?
+
+- choix : validate-json à la racine d'une marketplace locale, plugin.json et entrée sans version ; filtre jq : un seul avertissement par manifeste, aux chemins version et plugins[0] plugin.json → version, message « No version specified », aucune erreur
+- alternatives écartées : validate sur le plugin seul avec le texte « No version specified » (déjà la sonde de manifest-missing-metadata-warns)
+- raison : une seule sonde prouve les deux avertissements que M4 et M17 tolèrent et l'absence de tout autre ; elle échoue dès qu'un manifeste porte une version (copie faussée vue en écart)
+- tranché par : sous-agent de l'étape 7
+- révisable : oui

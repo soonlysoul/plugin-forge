@@ -7,6 +7,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas
 ### Ajouté
 
 - `forge.sh changelog-add <dir> <rubrique> <texte>` écrit une ligne sous l'entrée du jour du CHANGELOG, dans la rubrique Ajouté, Modifié, Corrigé ou Retiré : il pose l'entrée `## AAAA-MM-JJ` en tête et la rubrique à sa place quand elles manquent, ne double pas une ligne déjà là et ne commite rien. `forge.sh changelog-check <dir> [base]` contrôle à la livraison que la branche, depuis `origin/main` (sinon `main`), ajoute une ligne sous la première entrée, datée ; il lit les commits, depuis un worktree aussi.
+- Trois faits de plateforme dans la base : `manifest-version-absent-warns` (sans `version`, la validation stricte échoue sur le seul avertissement « No version specified », une fois par manifeste ; une sonde gratuite le revérifie à chaque `forge.sh reaudit`), `manifest-version-absent-commit` (sans version, Claude Code fait la version du commit de la source, 12 caractères pour une source `github` ; à vérifier, vu sur ce poste) et `marketplace-private-github-credential-helper` (un dépôt privé se lit avec les identifiants git que le poste tient déjà, sans invite ; à vérifier). Le modèle les cite en M3, M4, M17 et M27, qui dit aussi qu'un dépôt privé au catalogue est noté, sans être un écart.
 
 ### Modifié
 
