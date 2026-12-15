@@ -4,7 +4,10 @@
 # the context: the resume hook, the switch at the step boundary, the relay and its cost, the two
 # kinds a generated plugin may carry, the session change — the /clear that goes on alone, the
 # launcher, what never starts alone, the known limits, the real trial —, what the platform makes
-# impossible — and a CHANGELOG that names what the version carries, and what is not published yet.
+# impossible, how it is published and updated without a version number, how each pull request
+# adds its dated CHANGELOG line — and a CHANGELOG that opens on a dated entry, with no version in
+# the manifest: the version is the commit of main, and 0.1.0, the first publication, is the last
+# numbered entry.
 # What the README names is checked against the disk: a command, an option, a kind of component, a
 # hook script, a hook event, a source of SessionStart, a kind of probe, a bound, a fact, the alias
 # line and the settings of the launcher, a file it links to. A fact is said « à vérifier » exactly
@@ -42,7 +45,10 @@ lacks "README : plus rien « à venir »" "$readme" "à venir"
 for section in "## Installation" "## Usage" "## Dépendances" "## Sécurité" "## Dépannage" "## Licence"; do
   has "README : section $section" "$readme" $'\n'"$section"$'\n'
 done
-for skill in new change check release reaudit marketplace; do has "README : /plugin-forge:$skill" "$readme" "/plugin-forge:$skill"; done
+for skill in new change check reaudit marketplace; do has "README : /plugin-forge:$skill" "$readme" "/plugin-forge:$skill"; done
+# No release skill (Soon, 2026-12-14): the merge on main publishes, the catalogue by its own skill.
+has "README : la fusion sur main publie" "$readme" "Publier, c'est fusionner sur \`main\`"
+has "README : un plugin entre au catalogue par le skill marketplace" "$readme" "y entre par \`/plugin-forge:marketplace\`"
 has "README : la ligne d'installation" "$readme" "/plugin install plugin-forge@soon"
 # plugin-forge takes plugin-plugin's place in the marketplace soon: a machine that had plugin-plugin
 # must not keep both, which answer the same requests.
@@ -67,6 +73,65 @@ help=$(forge help)
 kinds=$(forge kinds)
 facts=$(forge facts list)
 hooks_json="$PLUGIN_ROOT/hooks/hooks.json"
+
+echo "-- la publication : la version est le commit de main (M3, M5, M17, M27)"
+# plugin-forge carries no version (Soon, 2026-12-14). Its README says how it is published and
+# updated, the dated CHANGELOG line of each pull request and the commands that write and check it,
+# the strict validation with its one tolerated warning, and the rules of the model behind them —
+# each checked against the disk.
+# The skills the README names, and the rows of its table, are those on the disk: no release skill.
+on_disk=$(find "$PLUGIN_ROOT/skills" -mindepth 2 -maxdepth 2 -name SKILL.md | awk -F/ '{ print $(NF - 1) }' | sort -u)
+same "README : les skills nommés sont ceux du disque" "$(grep -oE '/plugin-forge:[a-z][a-z-]*' <<<"$readme" | cut -d: -f2 | sort -u)" "$on_disk"
+same "README, usage : une ligne du tableau par skill du disque" \
+  "$(grep -oE '^\| `/plugin-forge:[a-z][a-z-]*` \|' <<<"$readme" | grep -oE ':[a-z-]+' | tr -d : | sort -u)" "$on_disk"
+install=$(section "## Installation" <<<"$readme")
+has "README, installation : chaque fusion sur main est une publication" "$install" "Chaque fusion sur \`main\` est une publication"
+has "README, installation : pas de numéro de version" "$install" "pas de numéro de version"
+has "README, installation : un poste en mise à jour automatique la reçoit seul" "$install" "mise à jour automatique"
+has "README, installation : quelques minutes après le premier message" "$install" "quelques minutes après le premier message"
+has "README, installation : /reload-plugins l'applique" "$install" '`/reload-plugins`'
+has "README, installation : la mise à jour à la main" "$install" \
+  $'\nclaude plugin marketplace update soon\nclaude plugin update plugin-forge@soon\n'
+# « publication » is said of the merge on main and of nothing else: no other gesture publishes.
+same "README : « publication » ne se dit que de la fusion sur main" \
+  "$(grep -niE 'publication|publier' "$PLUGIN_ROOT/README.md" | grep -v 'fusion' | cut -c1-120)" ""
+lacks "README, catalogue : plus « la discipline d'une publication »" "$readme" "discipline d'une publication"
+same "README : plus de SemVer" "$(grep -ni 'semver' "$PLUGIN_ROOT/README.md" | cut -c1-120)" ""
+# Each pull request of new and change adds its dated line to the CHANGELOG; the delivery checks it.
+journey=$(section "### Le parcours de \`new\` et de \`change\`" <<<"$readme")
+has "README, parcours : chaque pull request ajoute sa ligne datée au CHANGELOG" "$journey" "sa ligne au CHANGELOG, sous l'entrée datée du jour"
+has "README, parcours : … avec forge.sh changelog-add" "$journey" '`forge.sh changelog-add`'
+has "README, parcours : la livraison la contrôle, forge.sh changelog-check" "$journey" 'la livraison le contrôle (`forge.sh changelog-check`)'
+# The two commands, among those the README lists, as their help line writes them — « <dir> »
+# reads « <dossier> » in the README.
+tool=$(section "### Le modèle et l'outil" <<<"$readme")
+for name in changelog-add changelog-check; do
+  syntax=$(grep -oE "^  $name [^—]*—" <<<"$help" | sed -E 's/^  //; s/ *—$//; s/<dir>/<dossier>/g')
+  [[ -n $syntax ]] && pass "forge.sh help liste $name" || fail "forge.sh help liste $name" "absente de forge.sh help"
+  has "README, commandes de l'outil : \`forge.sh ${syntax:-$name}\`" "$tool" "\`forge.sh ${syntax:-$name}\`"
+done
+# The rules of the model behind publishing without a version, summed up, each one of docs/MODELE.md.
+rules=$(grep -oE '\bM[0-9]+\b' <<<"$tool" | sort -u)
+for rule in M3 M4 M5 M17 M27; do
+  grep -qx "$rule" <<<"$rules" && pass "README, le modèle : la règle $rule" || fail "README, le modèle : la règle $rule" "non citée"
+done
+unknown=''
+for rule in $rules; do grep -q "^### $rule\. " "$PLUGIN_ROOT/docs/MODELE.md" || unknown+="$rule "; done
+same "README, le modèle : chaque règle citée est dans docs/MODELE.md" "$unknown" ""
+has "README, le modèle : pas de champ version" "$tool" "pas de champ \`version\`"
+has "README, le modèle : la version est le commit de main" "$tool" "la version est le commit de \`main\`"
+has "README, le modèle : la première entrée du CHANGELOG est datée" "$tool" '`## AAAA-MM-JJ`'
+has "README, le modèle : le seul avertissement toléré" "$tool" "« No version specified »"
+has "README, le modèle : une entrée du catalogue sans version ni étiquette" "$tool" "ni version ni étiquette"
+has "README, le modèle : un dépôt privé noté au catalogue" "$tool" "dépôt privé"
+# Checking plugin-forge itself: strict validation alone fails on the absent version; the suite runs
+# it through validate_strict, which tolerates that warning and it alone.
+verify=$(grep -F '**Vérifier le plugin lui-même**' <<<"$readme")
+lacks "README, dépannage : plus « validate . --strict valide ses manifestes »" "$verify" '`claude plugin validate . --strict` valide ses manifestes'
+has "README, dépannage : la suite valide en strict par validate_strict" "$verify" '`validate_strict`'
+has "README, dépannage : … de tests/lib.sh" "$verify" '`tests/lib.sh`'
+has "README, dépannage : … qui ne tolère que « No version specified »" "$verify" "« No version specified »"
+ok "tests/lib.sh : validate_strict existe" grep -q '^validate_strict()' "$PLUGIN_ROOT/tests/lib.sh"
 
 echo "-- le contexte : le hook de reprise"
 # Every hook script and every hook event of the plugin is named, not two of them only.
@@ -386,30 +451,46 @@ loose=$(sed 's/1 000 tokens//g' "$PLUGIN_ROOT/README.md" "$PLUGIN_ROOT/CHANGELOG
 same "README et CHANGELOG : aucun coût en tokens sans la version qui l'a mesuré" "$loose" ""
 
 changelog=$(<"$PLUGIN_ROOT/CHANGELOG.md")
-version=$(jq -r .version "$PLUGIN_ROOT/.claude-plugin/plugin.json")
-has "CHANGELOG : l'entrée de la version du manifeste" "$changelog" "## [$version]"
-# 0.1.0 is plugin-forge's first publication: forge.sh release-prepare dated its entry, which never
-# says « non publiée » again.
+# No version (M3, M5): the version of plugin-forge is the commit of main, its CHANGELOG opens on a
+# dated entry; the entry of 2026-12-14 says the change.
+ok "manifeste sans champ version : la version est le commit de main" jq -e 'has("version") | not' "$PLUGIN_ROOT/.claude-plugin/plugin.json"
+first=$(grep -m 1 '^## ' <<<"$changelog")
+if [[ $first =~ ^##\ [0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then pass "CHANGELOG : la première entrée est datée, $first"
+else fail "CHANGELOG : la première entrée est datée, « ## AAAA-MM-JJ »" "trouvé « $first »"; fi
+dated=$(awk '/^## / { inside = ($0 == "## 2026-12-14") } inside' <<<"$changelog")
+for word in 'commit de `main`' "plus de champ \`version\`" "« No version specified »" '`validate_strict`' '`## AAAA-MM-JJ`' "étiquette"; do
+  has "CHANGELOG, entrée du 2026-12-14 : dit « $word »" "$dated" "$word"
+done
+lacks "CHANGELOG : plus de versionnage SemVer annoncé en tête" "$(awk '/^## / { exit } { print }' <<<"$changelog")" "SemVer"
+# 0.1.0 is plugin-forge's first publication: its entry was dated then, and never says « non
+# publiée » again.
 if grep -qE '^## \[0\.1\.0\] — [0-9]{4}-[0-9]{2}-[0-9]{2}$' <<<"$changelog"; then pass "CHANGELOG : l'entrée 0.1.0, première publication, est datée"
 else fail "CHANGELOG : l'entrée 0.1.0, première publication, est datée" "$(grep -F '## [0.1.0]' <<<"$changelog")"; fi
 for word in "skills" "garde" "mémoire" "plugin-plugin" "base de faits"; do has "CHANGELOG : dit « $word »" "$changelog" "$word"; done
-# The context management is carried by the entry of the manifest's version, not by a new one.
-entry=$(V="## [$version]" awk 'index($0, "## [") == 1 { inside = (index($0, ENVIRON["V"]) == 1) } inside' <<<"$changelog")
+# The context management is carried by the entry 0.1.0, not by a new one.
+version=0.1.0
+entry=$(awk '/^## / { inside = (index($0, "## [0.1.0]") == 1) } inside' <<<"$changelog")
 for word in "hook de reprise" "hooks/scripts/resume.sh" "PreCompact" "frontière d'étape" "forge.sh handoff" "forge.sh relay" \
   "relais payant" "AskUserQuestion" "usage-memory" "resume" "mémoire à l'usage" "init-only" "print-offline"; do
   has "CHANGELOG, entrée $version : dit « $word »" "$entry" "$word"
 done
+# The CHANGELOG is history: an older entry keeps a command a later entry names under « ### Retiré »
+# — the release commands, gone on 2026-12-14 (test_skills.sh checks forge.sh help lists none).
+# Any other command it cites exists.
+removed=$(awk '/^## / { inside = 0 } /^### / { inside = ($0 == "### Retiré") } inside' <<<"$changelog" \
+  | grep -oE 'forge\.sh [a-z][a-z-]+' | awk '{ print $NF }' | sort -u)
+has "CHANGELOG, rubrique Retiré : les commandes release-* y sont nommées" "$removed" "release-check"
 unknown=''
 while IFS= read -r name; do
-  [[ -z $name ]] || grep -qx "$name" <<<"$commands" || unknown+="$name "
+  [[ -z $name ]] || grep -qx "$name" <<<"$commands" || grep -qx "$name" <<<"$removed" || unknown+="$name "
 done < <(grep -oE 'forge\.sh [a-z][a-z-]+' "$PLUGIN_ROOT/CHANGELOG.md" | awk '{ print $NF }' | sort -u)
-same "CHANGELOG : chaque commande forge.sh citée existe" "$unknown" ""
+same "CHANGELOG : chaque commande forge.sh citée existe, ou une rubrique Retiré la nomme" "$unknown" ""
 # The rules of the model, as docs/MODELE.md numbers them today.
 last=$(grep -oE '^### M[0-9]+\.' "$PLUGIN_ROOT/docs/MODELE.md" | tail -n 1 | tr -dc 0-9)
 same "CHANGELOG : les règles du modèle, de M1 à M$last" "$(grep -oE 'M1 à M[0-9]+' <<<"$changelog" | sort -u)" "M1 à M$last"
 # The session change is not in 0.1.0, which is published: the CHANGELOG carries it above that
-# entry, and under no version ahead of the manifest's — this change does not raise the version.
-same "CHANGELOG : aucune version au-dessus de celle du manifeste" "$(grep -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' <<<"$changelog" | head -n 1)" "## [$version]"
+# entry, under no numbered version — after 0.1.0 the entries are dated, the version is a commit.
+same "CHANGELOG : aucune version numérotée après 0.1.0" "$(grep -oE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' <<<"$changelog" | head -n 1)" "## [0.1.0]"
 novelty=$(awk 'index($0, "## [0.1.0]") == 1 { exit } { print }' <<<"$changelog")
 published=$(awk 'index($0, "## [0.1.0]") == 1 { inside = 1 } inside' <<<"$changelog")
 for word in "changement de session" "forge.sh takeover" "forge.sh atelier-install" "hooks/scripts/wake.sh" "hooks/scripts/yield.sh" \
@@ -420,8 +501,52 @@ for word in "forge.sh takeover" "forge.sh atelier-install" "hooks/scripts/wake.s
   lacks "CHANGELOG, entrée 0.1.0, publiée : ne dit pas « $word »" "$published" "$word"
 done
 
+echo "-- validation stricte : seul l'avertissement d'une version absente est toléré (M17)"
+# validate_strict (tests/lib.sh), which the suite of every plugin and the audit use: the one
+# warning « No version specified » passes, for the manifest and for the entry of the local
+# marketplace; any other warning beside it, any error, fails.
 if command -v claude >/dev/null 2>&1; then
-  ok "validation stricte verte (critère f)" claude plugin validate "$PLUGIN_ROOT" --strict
+  v=$TMP/validation/plugin-essai
+  mkdir -p "$v/.claude-plugin"
+  jq -n '{name: "plugin-essai", description: "Plugin d’essai.", author: {name: "Soon"}, license: "MIT",
+    homepage: "https://github.com/soonlysoul/plugin-essai", repository: "https://github.com/soonlysoul/plugin-essai"}' >"$v/.claude-plugin/plugin.json"
+  jq -n '{name: "plugin-essai", description: "Marketplace locale.", owner: {name: "Soon"},
+    plugins: [{name: "plugin-essai", source: "./", description: "Plugin d’essai."}]}' >"$v/.claude-plugin/marketplace.json"
+  ko "le fait : sans version, le validateur échoue en strict" claude plugin validate "$v" --strict
+  has "… sur l'avertissement « No version specified »" "$OUT" "No version specified"
+  ok "validate_strict : la racine sans version passe" validate_strict "$v"
+  has "… et dit l'avertissement toléré" "$OUT" "toléré : « No version specified »"
+  ok "validate_strict : le manifeste sans version passe" validate_strict "$v/.claude-plugin/plugin.json"
+  pj=$v/.claude-plugin/plugin.json
+  cp "$pj" "$TMP/sans-version.json"
+  jq '.version = "0.1.0"' "$TMP/sans-version.json" >"$pj"
+  ok "validate_strict : avec une version, le validateur passe seul" validate_strict "$v"
+  lacks "… sans rien tolérer" "$OUT" "toléré"
+  jq '.inconnu = 1' "$TMP/sans-version.json" >"$pj"
+  ko "validate_strict : un autre avertissement à côté de celui de la version, échec" validate_strict "$v"
+  has "… le rapport du validateur le dit" "$OUT" "inconnu"
+  ko "validate_strict : … sur le manifeste aussi" validate_strict "$pj"
+  jq '.inconnu = 1 | .version = "0.1.0"' "$TMP/sans-version.json" >"$pj"
+  ko "validate_strict : un autre avertissement seul, échec" validate_strict "$v"
+  echo '{' >"$pj"
+  ko "validate_strict : une erreur, échec" validate_strict "$v"
+  cp "$TMP/sans-version.json" "$pj"
+  mkdir -p "$v/skills/vide"
+  printf -- '---\nname: vide\n---\n\nNothing.\n' >"$v/skills/vide/SKILL.md"
+  ko "validate_strict : un avertissement d'un skill, échec" validate_strict "$v/skills"
+  rm -rf "$v/skills"
+  # The audit gives the same verdict (forge.sh audit, « validation stricte »).
+  ok "audit d'un plugin sans version" forge audit "$v"
+  has "… la validation stricte y est verte" "$(grep '^- validation stricte : ' "$v/docs/memoire/AUDIT.md")" "- validation stricte : verte"
+  jq '.inconnu = 1' "$TMP/sans-version.json" >"$pj"
+  forge audit "$v" >/dev/null 2>&1
+  has "… et rouge avec un autre avertissement" "$(grep '^- validation stricte : ' "$v/docs/memoire/AUDIT.md")" "- validation stricte : rouge"
+else
+  skip "validate_strict et l'audit" "claude introuvable"
+fi
+
+if command -v claude >/dev/null 2>&1; then
+  ok "validation stricte verte, au seul avertissement de la version absente près (critère f, M17)" validate_strict "$PLUGIN_ROOT"
   lacks "validation : le README n'est plus jugé trop court" "$OUT" "README_TRIVIAL"
   ok "coût en contexte sous 1 000 tokens (critère f)" forge cost "$PLUGIN_ROOT"
 else

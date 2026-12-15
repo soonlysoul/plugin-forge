@@ -2,11 +2,16 @@
 # Catalogue: the marketplace soon as a work of its own — adding, aligning, removing or renaming
 # its entries. The catalogue is no plugin: its memory lives in plugin-forge's data folder
 # (market_home), and a git copy of soonlysoul/claude-plugins opens to the work only under the valid
-# approval of that catalogue plan, with the marker the guard reads (PUBLICATION_MARK, release.sh).
-# Nothing here commits, pushes or merges: the changes leave by a branch and a pull request; the
-# merges are Soon's. market-status only reads: GitHub through gh, the catalogue on origin/main.
+# approval of that catalogue plan, with the marker the guard reads (MARKET_MARK). Nothing here
+# commits, pushes or merges: the changes leave by a branch and a pull request; the merges are
+# Soon's. market-status only reads: GitHub through gh, the catalogue on origin/main.
 
-# The word a catalogue work writes in the marker; a publication writes its plugin's name there.
+# The marker market-open lays in the .git/ of a copy, read by hooks/scripts/guard.sh. Its name is
+# the one the release skill gave it, kept so that a copy opened before still closes.
+MARKET_MARK=.git/plugin-forge-publication
+# The word a catalogue work writes in the marker, the only one that opens the copy. A marker with
+# another word was left by a publication of an earlier plugin-forge — release-open wrote the
+# plugin's name there —: it opens nothing, and market-close removes it.
 MARKET_MARK_WORD=catalogue
 
 # market_home: the folder whose docs/memoire/ holds the memory of the catalogue work — beside the
@@ -22,12 +27,21 @@ market_mem() {
   printf '%s' "$h"
 }
 
-# market_opener <copy>: who holds the copy open — « catalogue », a plugin's name for a
-# publication, or nothing when the copy is closed.
+# market_copy <dir>: the absolute path of a git copy of the marketplace soon.
+market_copy() {
+  local c
+  c=$(abs_dir "${1:-}") || exit 2
+  [[ $(jq -r '.name // ""' "$c/.claude-plugin/marketplace.json" 2>/dev/null) == "$MARKET_NAME" && -d $c/.git ]] \
+    || die "$c n'est pas une copie git de la marketplace $MARKET_NAME ($MARKET_REPO)"
+  printf '%s' "$c"
+}
+
+# market_opener <copy>: the word of the marker — « catalogue » when market-open holds the copy
+# open, a plugin's name for a marker an earlier publication left, nothing when there is no marker.
 market_opener() {
   local word=''
-  [[ -e $1/$PUBLICATION_MARK ]] || return 0
-  read -r word _ <"$1/$PUBLICATION_MARK" || true
+  [[ -e $1/$MARKET_MARK ]] || return 0
+  read -r word _ <"$1/$MARKET_MARK" || true
   printf '%s' "${word:-?}"
 }
 
@@ -70,8 +84,8 @@ cmd_market_open() {
     || die "$c est la copie que Claude Code tient à jour (claude plugin marketplace update l'écrase) — cloner $MARKET_REPO ailleurs"
   opener=$(market_opener "$c")
   [[ -z $opener || $opener == "$MARKET_MARK_WORD" ]] \
-    || die "$c est ouverte pour la publication de $opener : forge.sh release-close la referme d'abord"
-  printf '%s %s\n' "$MARKET_MARK_WORD" "$(now_iso)" >"$c/$PUBLICATION_MARK"
+    || die "$c porte le marqueur d'une publication de $opener, laissé par une version antérieure de plugin-forge : forge.sh market-close le retire d'abord"
+  printf '%s %s\n' "$MARKET_MARK_WORD" "$(now_iso)" >"$c/$MARKET_MARK"
   branch=$(market_branch "$c")
   journal_add "$h" catalogue "forge.sh market-open" 0 "catalogue $MARKET_NAME ouvert : $c, branche ${branch:-détachée}"
   say "catalogue ouvert : la garde laisse modifier, commiter et pousser une branche dans $c — jamais main, jamais de fusion ; forge.sh market-close le referme"
@@ -82,20 +96,20 @@ cmd_market_open() {
   esac
 }
 
-# @cmd market-close <copie du catalogue> — referme une copie du catalogue soon ouverte par market-open : la garde refuse à nouveau de la modifier ; une publication se referme par release-close
+# @cmd market-close <copie du catalogue> — referme une copie du catalogue soon ouverte par market-open : la garde refuse à nouveau de la modifier ; retire aussi le marqueur qu'une publication d'une version antérieure aurait laissé
 cmd_market_close() {
-  local c opener h
+  local c opener h line
   [[ $# == 1 ]] || die "usage : market-close <copie du catalogue>"
   need jq
   c=$(market_copy "$1") || exit 2
   opener=$(market_opener "$c")
   if [[ -z $opener ]]; then say "catalogue déjà refermé : $c"; return 0; fi
-  [[ $opener == "$MARKET_MARK_WORD" ]] \
-    || die "$c est ouverte pour la publication de $opener, pas pour le catalogue : forge.sh release-close la referme"
-  rm -f "$c/$PUBLICATION_MARK"
+  rm -f "$c/$MARKET_MARK"
+  if [[ $opener == "$MARKET_MARK_WORD" ]]; then line="catalogue $MARKET_NAME refermé : $c"
+  else line="marqueur d'une publication de $opener retiré, laissé par une version antérieure de plugin-forge : $c refermée"; fi
   h=$(market_home)
-  [[ ! -f $h/$MEMORY/ETAT.md ]] || journal_add "$h" catalogue "forge.sh market-close" 0 "catalogue $MARKET_NAME refermé : $c"
-  say "catalogue refermé : $c"
+  [[ ! -f $h/$MEMORY/ETAT.md ]] || journal_add "$h" catalogue "forge.sh market-close" 0 "$line"
+  if [[ $opener == "$MARKET_MARK_WORD" ]]; then say "catalogue refermé : $c"; else say "$line"; fi
 }
 
 # --- GitHub, read only: every call goes through gh and comes back as raw JSON, read here by jq
@@ -132,12 +146,6 @@ gh_plugin_json() {
   fi
   jq -r '.content // empty' <<<"$out" | base64 -d 2>/dev/null | jq -ce 'objects' 2>/dev/null || { printf 'plugin.json illisible'; return 1; }
 }
-# gh_tags <owner/repo>: the names of the repository's tags, one per line, every page read.
-gh_tags() {
-  local out
-  out=$(gh_get api --paginate "repos/$1/tags") || { printf '%s' "$out"; return 1; }
-  jq -r '.[]?.name // empty' <<<"$out"
-}
 # gh_open_prs / gh_merged_prs: the open pull requests of the catalogue, [{number, title,
 # headRefName}], and the last merged ones, [{number, headRefName}].
 gh_open_prs() { gh_get pr list --repo "$MARKET_REPO" --state open --limit 100 --json number,title,headRefName; }
@@ -156,14 +164,6 @@ name_pattern() { printf '(^|[^a-z0-9])%s($|[^a-z0-9-])' "$(sed 's/[][\.^$*+?(){}
 # one per line.
 prs_naming() {
   jq -r --arg re "$(name_pattern "$2")" '.[]? | select((.title // "" | test($re)) or (.headRefName // "" | test($re))) | "#\(.number) \(.title // "")"' <<<"$1"
-}
-# market_prs_naming <name>: the open pull requests of the catalogue that already name the plugin;
-# status 1 with the reason when they cannot be read.
-market_prs_naming() {
-  local prs
-  command -v gh >/dev/null 2>&1 || { printf 'gh introuvable'; return 1; }
-  prs=$(gh_open_prs) || { printf '%s' "$prs"; return 1; }
-  prs_naming "$prs" "$1"
 }
 
 # The README of the catalogue: its table is the first run of consecutive rows « | `<name>` | », its
@@ -188,18 +188,25 @@ readme_lines() {
     }' "$1"
 }
 
-# The findings of market-status, one per line, counted: « ok : », « ÉCART : », « non vérifié : »,
-# « à relire : ». MS_GAPS and MS_UNVERIFIED make the exit code.
+# The findings of market-status, one per line: « ok : », « ÉCART : », « non vérifié : »,
+# « à relire : », « note : ». Only MS_GAPS and MS_UNVERIFIED are counted: they make the exit code.
 MS_GAPS=0 MS_UNVERIFIED=0
 ms_ok() { say "ok : $*"; }
+ms_note() { say "note : $*"; }
 ms_gap() { MS_GAPS=$((MS_GAPS + 1)); say "ÉCART : $*"; }
 ms_unverified() { MS_UNVERIFIED=$((MS_UNVERIFIED + 1)); say "non vérifié : $*"; }
 ms_count() { echo $((MS_GAPS + MS_UNVERIFIED)); }
+# private_note <owner/repo>: what a private repository in the catalogue asks of each device — not a
+# gap (Soon's choice of 2026-12-14: plugin-engineering and plugin-klart are listed, private).
+private_note() { printf "dépôt %s privé : chaque poste qui l'installe doit être connecté à GitHub (gh auth login, gh auth setup-git)" "$1"; }
+# version_gap <version>: what a plugin.json that still carries a version is told (M3).
+version_gap() { printf 'porte encore la version %s : la version est le commit de main, retirer le champ (M3)' "$1"; }
 
 # ms_entries <copy> <marketplace JSON>: each entry against its plugin.json on the default branch of
-# its repository, its tag <name>--v<version>, and its repository — public, not archived.
+# its repository — same name, same description, no version on either side — and its repository, not
+# archived; a private one is a note. No tag is expected: the commit of main is the version (M27).
 ms_entries() {
-  local e name repo info pj rc pname pversion pdesc edesc eversion tags tag before
+  local e name repo info pj rc pname pversion pdesc edesc eversion before
   local -a entries=()
   mapfile -t entries < <(jq -c '.plugins[]?' <<<"$2")
   say "== entrées — ${#entries[@]}, face à leur plugin.json sur GitHub"
@@ -209,7 +216,7 @@ ms_entries() {
     repo=$(jq -r 'if (.source | type) == "object" and .source.source == "github" then .source.repo // "" else "" end' <<<"$e")
     if [[ -z $repo ]]; then ms_unverified "$name — source $(jq -c .source <<<"$e") : pas un dépôt GitHub, rien à lire"; continue; fi
     if info=$(gh_repo "$repo"); then
-      [[ $(jq -r '.private' <<<"$info") != true ]] || ms_gap "$name — dépôt $repo privé : un autre poste ne peut pas l'installer"
+      [[ $(jq -r '.private' <<<"$info") != true ]] || ms_note "$name — $(private_note "$repo")"
       [[ $(jq -r '.archived' <<<"$info") != true ]] || ms_gap "$name — dépôt $repo archivé"
     elif [[ $info == *'HTTP 404'* ]]; then ms_gap "$name — dépôt $repo introuvable sur GitHub"; continue
     else ms_unverified "$name — dépôt $repo : $info"; fi
@@ -222,15 +229,9 @@ ms_entries() {
     edesc=$(jq -r '.description // "" | tostring' <<<"$e") eversion=$(jq -r '.version // "" | tostring' <<<"$e")
     [[ $pname == "$name" ]] || ms_gap "$name — son plugin.json s'appelle « $pname » : l'entrée porte le même nom"
     [[ $pdesc == "$edesc" ]] || ms_gap "$name — description à aligner sur son plugin.json : « $pdesc »"
-    [[ -z $eversion || $eversion == "$pversion" ]] \
-      || ms_gap "$name — l'entrée porte la version $eversion, son plugin.json ${pversion:-aucune} : retirer version de l'entrée, le plugin.json fait foi"
-    tag=${pname:-$name}--v$pversion
-    if [[ -z $pversion ]]; then ms_gap "$name — plugin.json sans version : aucune étiquette à attendre"
-    elif tags=$(gh_tags "$repo"); then
-      grep -qxF -- "$tag" <<<"$tags" \
-        || ms_gap "$name — étiquette $tag absente de $repo$(grep -qxF -- "v$pversion" <<<"$tags" && printf ' (v%s présente, ancienne forme)' "$pversion")"
-    else ms_unverified "$name — étiquettes de $repo : $tags"; fi
-    (($(ms_count) > before)) || ms_ok "$name $pversion — nom, description et étiquette $tag à jour, dépôt $repo public"
+    [[ -z $eversion ]] || ms_gap "$name — l'entrée porte la version $eversion : retirer version de l'entrée, la version est le commit de main (M27)"
+    [[ -z $pversion ]] || ms_gap "$name — son plugin.json $(version_gap "$pversion")"
+    (($(ms_count) > before)) || ms_ok "$name — nom et description à jour, sans version"
   done
 }
 
@@ -274,7 +275,7 @@ ms_prs() {
 # ms_unlisted <marketplace JSON> <open PRs JSON or "">: the owner's public repositories that carry a
 # plugin.json and are neither an entry nor a name renames maps.
 ms_unlisted() {
-  local list repo full pj rc pname pversion before by known renamed target
+  local list repo full pj rc pname before by known renamed target
   local -a repos=()
   say "== dépôts publics de $OWNER qui portent un plugin"
   if ! list=$(gh_public_repos); then ms_unverified "dépôts publics de $OWNER : $list"; return 0; fi
@@ -291,14 +292,14 @@ ms_unlisted() {
     rc=$?
     if ((rc == 1)); then continue
     elif ((rc)); then ms_unverified "$full : plugin.json non lu — $pj"; continue; fi
-    pname=$(jq -r '.name // "" | tostring' <<<"$pj") pversion=$(jq -r '.version // "" | tostring' <<<"$pj")
+    pname=$(jq -r '.name // "" | tostring' <<<"$pj")
     if grep -qxF -- "$pname" <<<"$known"; then ms_ok "$full — $pname, déjà au catalogue par un autre dépôt"; continue; fi
     if target=$(awk -F'\t' -v n="$pname" -v r="$repo" '$1 == n || $1 == r { print $2; found = 1; exit } END { exit !found }' <<<"$renamed"); then
       ms_ok "$full — $pname, $([[ -n $target ]] && printf 'renommé en %s' "$target" || printf 'retiré du catalogue') (renames)"
       continue
     fi
     by=$([[ -n ${2:-} ]] && prs_naming "$2" "$pname" | sed 's/ .*//' | joined)
-    ms_gap "plugin public hors du catalogue : $full ($pname${pversion:+ $pversion})${by:+ — nommé par la PR ouverte $by}"
+    ms_gap "plugin public hors du catalogue : $full ($pname)${by:+ — nommé par la PR ouverte $by}"
   done
   (($(ms_count) > before)) || say "aucun plugin public hors du catalogue"
 }
@@ -382,7 +383,7 @@ ms_validate() {
   rm -rf "$tmp"
 }
 
-# @cmd market-status <copie du catalogue> — l'état du catalogue soon, lu sur GitHub par gh et sur origin/main de la copie : chaque entrée face à son plugin.json et à son étiquette, PR ouvertes essayées contre main et entre elles, plugins publics hors du catalogue, branches fusionnées, README, validation stricte ; n'écrit rien — seul git fetch met à jour les références distantes de la copie ; sortie 0 sans écart, 1 sinon
+# @cmd market-status <copie du catalogue> — l'état du catalogue soon, lu sur GitHub par gh et sur origin/main de la copie : chaque entrée face à son plugin.json — sans version ni d'un côté ni de l'autre, aucune étiquette attendue, un dépôt privé noté sans être un écart —, PR ouvertes essayées contre main et entre elles, plugins publics hors du catalogue, branches fusionnées, README, validation stricte ; n'écrit rien — seul git fetch met à jour les références distantes de la copie ; sortie 0 sans écart, 1 sinon
 cmd_market_status() {
   local c out mj readme prs='' shallow short
   [[ $# == 1 ]] || die "usage : market-status <copie du catalogue>"
@@ -423,11 +424,11 @@ market_require_open() {
   opener=$(market_opener "$1")
   [[ $opener != "$MARKET_MARK_WORD" ]] || return 0
   [[ -z $opener ]] \
-    || die "$1 est ouverte pour la publication de $opener, pas pour le catalogue : forge.sh release-close la referme, puis forge.sh market-open, après l'accord de Soon sur le plan de catalogue"
+    || die "$1 porte le marqueur d'une publication de $opener, pas celui du catalogue : forge.sh market-close le retire, puis forge.sh market-open, après l'accord de Soon sur le plan de catalogue"
   die "le catalogue n'est pas ouvert dans $1 : forge.sh market-open, après l'accord de Soon sur le plan de catalogue"
 }
 
-# The one writer of an entry, for market-add, market-sync and release-entry. Each part prints one
+# The one writer of an entry, for market-add and market-sync. Each part prints one
 # line per change, nothing when the copy is already up to date: the caller says « déjà à jour ».
 # A line that holds « à la main » is a change the writer could not make.
 
@@ -512,9 +513,9 @@ market_done() {
   say "rien n'est commité : à relire, puis commit sur la branche ${branch:-de travail} de $1 et pull request vers $MARKET_REPO"
 }
 
-# @cmd market-add <copie du catalogue> <propriétaire/dépôt> — écrit l'entrée d'un plugin, géré par plugin-forge ou non, depuis son plugin.json sur GitHub : marketplace.json, ligne du tableau et ligne d'installation du README ; refuse un nom qui diffère du dépôt ou hors modèle, un dépôt privé ou archivé ; avertit quand l'étiquette de sa version manque ; copie ouverte par market-open ; ne commite rien
+# @cmd market-add <copie du catalogue> <propriétaire/dépôt> — écrit l'entrée d'un plugin, géré par plugin-forge ou non, depuis son plugin.json sur GitHub : marketplace.json, ligne du tableau et ligne d'installation du README ; refuse un nom qui diffère du dépôt ou hors modèle, un dépôt archivé ; note un dépôt privé ; avertit quand le plugin.json porte encore une version, sans attendre d'étiquette ; copie ouverte par market-open ; ne commite rien
 cmd_market_add() {
-  local c repo info pj rc name version description err tag tags out
+  local c repo info pj rc name version description err out private=false
   [[ $# == 2 ]] || die "usage : market-add <copie du catalogue> <propriétaire/dépôt>"
   need jq git gh
   c=$(market_copy "$1") || exit 2
@@ -526,8 +527,7 @@ cmd_market_add() {
     [[ $info != *'HTTP 404'* ]] || die "dépôt $repo introuvable sur GitHub"
     die "dépôt $repo non lu sur GitHub — $info"
   fi
-  [[ $(jq -r '.private' <<<"$info") != true ]] \
-    || die "dépôt $repo privé : un autre poste ne pourrait pas installer le plugin — le rendre public revient à Soon"
+  [[ $(jq -r '.private' <<<"$info") != true ]] || private=true
   [[ $(jq -r '.archived' <<<"$info") != true ]] || die "dépôt $repo archivé : le catalogue ne liste pas un plugin archivé"
   pj=$(gh_plugin_json "$repo")
   rc=$?
@@ -540,17 +540,15 @@ cmd_market_add() {
   err=$(name_error "$name")
   [[ -z $err ]] || die "nom de plugin $err (M1) : le catalogue ne liste que des noms au modèle"
   [[ -n $description ]] || die "plugin.json de $repo sans description : l'entrée du catalogue la reprend"
-  # The tag is Soon's and may come after: a warning, never a refusal.
-  tag=$name--v$version
-  if [[ -z $version ]]; then warn "attention : plugin.json de $repo sans version — aucune étiquette $name--v<version> à attendre ; la version est à poser avant de fusionner la PR du catalogue"
-  elif tags=$(gh_tags "$repo"); then
-    grep -qxF -- "$tag" <<<"$tags" \
-      || warn "attention : étiquette $tag absente de $repo — à poser avant de fusionner la PR du catalogue : claude plugin tag . --push, dans une copie de $repo à jour de sa branche par défaut ; l'étiquette revient à Soon"
-  else warn "attention : étiquettes de $repo non lues — $tags ; l'étiquette $tag est à vérifier avant de fusionner la PR du catalogue"; fi
+  # No tag is expected (M27). The entry never carries a version, whatever the plugin.json says: a
+  # version still there is removed in the plugin's own repository, which may come after — a
+  # warning, never a refusal. A private repository is a note: each device needs GitHub.
+  [[ -z $version ]] || warn "attention : plugin.json de $repo $(version_gap "$version") par /plugin-forge:change"
+  [[ $private != true ]] || warn "note : $(private_note "$repo")"
   out=$(market_write_entry "$c" "$name" "$description" "$repo")
   if [[ -z $out ]]; then say "entrée déjà à jour : $name dans $c"; return 0; fi
   say "$out"
-  market_done "$c" "forge.sh market-add $repo" 0 "entrée $name${version:+ $version} de $repo écrite dans $c"
+  market_done "$c" "forge.sh market-add $repo" 0 "entrée $name de $repo écrite dans $c"
 }
 
 # @cmd market-sync <copie du catalogue> — aligne en une passe, dans l'arbre de travail d'une copie ouverte par market-open, la description de chaque entrée et sa ligne du tableau du README sur le plugin.json de son dépôt GitHub ; un nom qui diffère reste un écart, une lecture manquée « non vérifié » ; ne commite rien ; sortie 0 quand tout est lu, 1 sinon

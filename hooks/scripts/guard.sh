@@ -3,8 +3,9 @@
 # In a managed repository (docs/memoire/ at or above the folder a call works in) and in a copy of
 # the marketplace soon (.claude-plugin/marketplace.json named "soon"), it refuses the gestures that
 # stay Soon's: a merge, a push on main, a forced push or a deleted reference, a rewritten history,
-# a tag or a release, a deleted repository, a change of the marketplace outside a publication
-# (no .git/plugin-forge-publication marker), and an AskUserQuestion whose answer Claude filled in.
+# a tag or a release, a deleted repository, a change of the marketplace outside a catalogue work
+# (no .git/plugin-forge-publication marker that says « catalogue », the one forge.sh market-open
+# lays), and an AskUserQuestion whose answer Claude filled in.
 # In a managed repository, an outgoing gesture (a push, a pull request, a repository created) also
 # waits for Soon's approval, the line accord.sh writes in docs/memoire/PLAN.md; Claude may not
 # write that line itself. Once ETAT.md says the work has begun, a commit waits for it too: a
@@ -31,11 +32,12 @@ json_string() {
   printf -v "$1" '%b' "${value//\\\//\/}"
 }
 
-# context <dir>: CTX set to market (a copy of the marketplace soon), market-open (the same, a
-# publication under way) or managed, for the nearest folder at or above <dir> that is one; ROOT
-# is that folder.
+# context <dir>: CTX set to market (a copy of the marketplace soon), market-open (the same, opened
+# to a catalogue work by forge.sh market-open) or managed, for the nearest folder at or above <dir>
+# that is one; ROOT is that folder. Only a marker whose first word is « catalogue » opens a copy:
+# one an earlier publication left, or an empty one, opens nothing.
 context() {
-  local dir=$1 text
+  local dir=$1 text word
   CTX="" ROOT=""
   [[ $dir == /* ]] || return 1
   while [[ -n $dir ]]; do
@@ -44,7 +46,11 @@ context() {
       IFS= read -r -d '' text <"$dir/.claude-plugin/marketplace.json" || true
       if [[ $text =~ \"name\"[[:space:]]*:[[:space:]]*\"soon\" ]]; then
         CTX=market ROOT=$dir
-        [[ -e $dir/.git/plugin-forge-publication ]] && CTX=market-open
+        if [[ -f $dir/.git/plugin-forge-publication ]]; then
+          word=""
+          { read -r word _ <"$dir/.git/plugin-forge-publication"; } 2>/dev/null
+          [[ $word == catalogue ]] && CTX=market-open
+        fi
         return 0
       fi
     fi
@@ -65,7 +71,7 @@ R_MAIN="Rien ne se pousse sur main : le travail part sur une branche, puis une P
 R_TAG="Une étiquette ou une release publie une version. $SOON"
 R_MERGE="Fusionner une PR est une décision de Soon. $SOON"
 R_DELETE="Un dépôt supprimé ou un historique réécrit ne se rattrape pas. $SOON"
-R_MARKET="La marketplace soon ne change que pendant une publication (skill release) ou un travail sur le catalogue (skill marketplace), que Soon demande."
+R_MARKET="La marketplace soon ne change que pendant un travail sur le catalogue (skill marketplace), que Soon demande."
 R_UNREAD="Dans son contexte, la garde refuse ce qu'elle ne peut pas lire."
 R_ACCORD="Un geste sortant, et tout commit une fois le travail commencé, attend le « Oui » de Soon à « Approuver le plan ? », inscrit dans docs/memoire/PLAN.md pour le cadrage actuel (forge.sh accord)."
 R_WRITTEN="La ligne d'accord n'est écrite que par le hook, sur la réponse de Soon — ou par Soon lui-même (forge.sh accord-line)."

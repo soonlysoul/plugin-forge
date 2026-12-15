@@ -34,12 +34,16 @@ copy_usage_form() {
   mkdir -p "$(dirname "$1/$USAGE_FORM")" && cp "$FORGE_ROOT/$USAGE_FORM" "$1/$USAGE_FORM"
 }
 
-# changelog_entry <version> <label> <heading> <line>: one entry of CHANGELOG.md.
-changelog_entry() { printf '## [%s] — %s\n\n### %s\n\n- %s\n' "$1" "$2" "$3" "$4"; }
+# The head of a CHANGELOG of the model (M5): no version number, one dated entry per pull request.
+CHANGELOG_TITLE='# Journal des modifications'
+CHANGELOG_INTRO="Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas de numéro de version : la version du plugin est le commit de \`main\`, et chaque fusion sur \`main\` publie. Chaque pull request ajoute ce qu'elle change sous une entrée datée, \`## AAAA-MM-JJ\`, en tête."
+# The head the former frame wrote, when a plugin carried a version: conform replaces it as is.
+CHANGELOG_FORMER_TITLE='# Journal des versions'
+CHANGELOG_FORMER_INTRO='Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).'
+# changelog_entry <date> <heading> <line>: one entry of CHANGELOG.md, dated « ## AAAA-MM-JJ ».
+changelog_entry() { printf '## %s\n\n### %s\n\n- %s\n' "$1" "$2" "$3"; }
 # changelog_text <entry>: a CHANGELOG.md that holds one entry.
-changelog_text() {
-  printf '# Journal des versions\n\nFormat inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/).\n\n%s\n' "$1"
-}
+changelog_text() { printf '%s\n\n%s\n\n%s\n' "$CHANGELOG_TITLE" "$CHANGELOG_INTRO" "$1"; }
 gitignore_text() {
   printf '# Claude Code\n.claude/settings.local.json\n\n# résultats d'"'"'évaluations payantes, jamais versionnés\nevals/**/results/\n'
 }
@@ -73,7 +77,7 @@ To be completed: what the hooks and scripts read, write and refuse.
 
 ## Troubleshooting
 
-\`bash tests/run-all.sh\` runs the plugin's suite; \`claude plugin validate . --strict\` validates its manifests.
+\`bash tests/run-all.sh\` runs the plugin's suite, the strict validation of its manifests included — \`claude plugin validate . --strict\`, whose one warning « No version specified » it tolerates: the plugin carries no version, its version is the commit of \`main\`.
 
 ## License
 
@@ -106,7 +110,7 @@ bash, git et jq. Rien d'autre n'est installé.
 
 ## Dépannage
 
-\`bash tests/run-all.sh\` lance la suite du plugin ; \`claude plugin validate . --strict\` valide ses manifestes.
+\`bash tests/run-all.sh\` lance la suite du plugin, validation stricte de ses manifestes comprise — \`claude plugin validate . --strict\`, dont elle tolère le seul avertissement « No version specified » : le plugin ne porte pas de version, sa version est le commit de \`main\`.
 
 ## Licence
 
@@ -170,7 +174,7 @@ cmd_scaffold() {
   d=$(abs_dir "$1") || exit 2
   repo="https://github.com/$OWNER/$name"
   jq -n --arg n "$name" --arg d "$description" --arg r "$repo" --arg v ">=$MIN_CLAUDE_CODE" \
-    '{name: $n, version: "0.1.0", description: $d, author: {name: "Soon"}, homepage: $r, repository: $r,
+    '{name: $n, description: $d, author: {name: "Soon"}, homepage: $r, repository: $r,
       license: "MIT", keywords: ["claude-code"], engines: {"claude-code": $v}}' >"$d/.claude-plugin/plugin.json"
   jq -n --arg n "$name" --arg d "$description" \
     '{name: $n, description: ("Marketplace locale du plugin Claude Code " + $n + "."), owner: {name: "Soon"},
@@ -178,7 +182,7 @@ cmd_scaffold() {
   sed "s/^Copyright (c) [0-9]* Soon\$/Copyright (c) $(today | cut -c1-4) Soon/" "$FORGE_ROOT/LICENSE" >"$d/LICENSE"
   # A README of more than its title was written by Soon: it stays.
   [[ $(grep -c . "$d/README.md" 2>/dev/null) -gt 1 ]] || readme_text "$name" "$description" "$lang" >"$d/README.md"
-  [[ -e $d/CHANGELOG.md ]] || changelog_text "$(changelog_entry 0.1.0 "non publiée" Ajouté "Charpente du plugin.")" >"$d/CHANGELOG.md"
+  [[ -e $d/CHANGELOG.md ]] || changelog_text "$(changelog_entry "$(today)" Ajouté "Charpente du plugin.")" >"$d/CHANGELOG.md"
   [[ -e $d/.gitignore ]] || gitignore_text >"$d/.gitignore"
   copy_harness "$d"
   [[ -e $d/$MEMORY/ETAT.md ]] || cmd_memory_init "$d" créer "$name" >/dev/null

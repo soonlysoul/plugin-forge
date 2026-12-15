@@ -125,6 +125,7 @@ The context that does the step — the fresh subagent, a session of the relay, a
 forge.sh step <dir> start <n>
 forge.sh run <dir> <n> -- bash tests/<test de l'étape>     # red first: the test fails before the work
 # … the work …
+forge.sh changelog-add <dir> <rubrique> "<texte>"          # a functional step: its line, under the day's entry
 forge.sh run <dir> <n> -- bash tests/<test de l'étape>     # green
 forge.sh run <dir> <n> -- bash tests/run-all.sh            # the whole suite
 forge.sh step <dir> done <n>                               # refused without a red-then-green pair in the journal
@@ -132,6 +133,7 @@ git -C <dir> add -A && git -C <dir> commit -m "<message de l'étape>"
 ```
 
 - A component is added test first: `forge.sh add <dir> <sorte> <nom> [options] --step <n>` writes the test, sees it red, writes the component, and journals both runs. A hook's skeleton lets everything through: its test stays red on the example to catch until the logic is written in `hooks/scripts/<nom>.sh`.
+- The CHANGELOG of the pull request: each functional step adds what it changes for whoever uses the plugin — one line, in French, under the day's dated entry: `forge.sh changelog-add <dir> <rubrique> "<texte>"`, the rubrique one of « Ajouté », « Modifié », « Corrigé », « Retiré ». The tool makes the entry `## AAAA-MM-JJ` at the head when it is missing, and the rubrique in its order; an identical line is not written twice; nothing is committed — the line goes into the step's commit. A commit of the model (`chore(modele)`) adds none: `conform` writes its own entry when the first one is not dated. Where the steps added none, the delivery adds the lines of the branch (« Delivery », below).
 - `forge.sh run` journals the command, its exit code and its decisive line; a fact that is not a command goes in with `forge.sh journal`; a choice with `forge.sh decide`. A change to the plan is noted: `forge.sh plan-note <dir> écart "<texte>"`.
 - Ne contourne jamais un test: never weaken, skip or disable a test to get green. A test that is wrong is fixed in its own step, the reason noted.
 - Every step goes to a fresh context, one at a time — « One context, one step », above. A subagent cannot ask: what the disk does not answer it takes as a hypothesis, the recommended value, noted with `forge.sh plan-note`.
@@ -145,7 +147,7 @@ A step is blocked when: the same command échoue deux fois de la même façon (f
 
 ### Never
 
-Merging; pushing to `main`; a forced push; rewriting a published history; a tag or a release; deleting a repository; changing the marketplace `soon` outside the mode publier. These stay Soon's, and the guard refuses them. No secret, no credential, no e-mail address goes into the memory.
+Merging; pushing to `main`; a forced push; rewriting a published history; a tag or a release; deleting a repository; changing the marketplace `soon` outside a catalogue work opened by `/plugin-forge:marketplace`. These stay Soon's, and the guard refuses them. No secret, no credential, no e-mail address goes into the memory.
 
 ### End conditions
 
@@ -156,13 +158,15 @@ forge.sh check <dir>                     # no gap
 forge.sh triggers <dir>                  # every skill's phrases hold
 forge.sh cost <dir> --alert              # the always-on cost, an alert above 1,000 tokens
 forge.sh memory-check <dir>              # the memory is in form
+forge.sh changelog-check <dir>           # the branch adds its line under the dated first entry of the CHANGELOG
 ```
 
 ### Delivery
 
-With a valid approval only — and then by any session, one that cannot ask included. The memory written since the last step goes in first, so the branch carries the state the report is made from:
+With a valid approval only — and then by any session, one that cannot ask included. The CHANGELOG first: `forge.sh changelog-check <dir>` exits 0 when the branch, since it left `origin/main` (else `main`), adds a line under a dated first entry. Otherwise it says why, as a rule « CHANGELOG.md inchangé sur la branche »; then add the lines of the branch with `forge.sh changelog-add <dir> <rubrique> "<texte>"`, commit them (`docs(changelog): …`) and run the check again. Then the memory written since the last step, so the branch carries the state the report is made from:
 
 ```
+forge.sh changelog-check <dir>                             # exit 0, before anything is pushed
 forge.sh state <dir> phase=bilan
 git -C <dir> add docs/memoire && git -C <dir> commit -m "docs(memoire): état au bilan"
 git -C <dir> push -u origin <branche>
@@ -191,7 +195,7 @@ The report, in French, from what is on the disk — `forge.sh resume <dir>`, `PL
 2. The red then green runs: for each step the command, its exit code, its decisive line, as the journal has them.
 3. The hypotheses taken, to confirm.
 4. The blockers, each with its reason.
-5. The next step — what is Soon's: the review and the merge of the pull request, then `/plugin-forge:release` if the plugin is to be published. When `forge.sh inventory <dir>` says « lanceur : à jour » or « lanceur : périmé », the launcher too: the line to open Claude with it and the alias line, as `forge.sh atelier-install <dir>` prints them — under a valid approval, run it again: it rewrites a launcher out of date. The alias stays Soon's gesture.
+5. The next step — what is Soon's: the review and the merge of the pull request. The merge on `main` publishes: the version of the plugin is the commit of `main`, and the machines that update the marketplace `soon` automatically receive it on their own. A plugin not yet in the catalogue `soon` enters it with `/plugin-forge:marketplace`, on Soon's request. When `forge.sh inventory <dir>` says « lanceur : à jour » or « lanceur : périmé », the launcher too: the line to open Claude with it and the alias line, as `forge.sh atelier-install <dir>` prints them — under a valid approval, run it again: it rewrites a launcher out of date. The alias stays Soon's gesture.
 6. The lessons added: `forge.sh lessons add <fait|piège|préférence|contre-modèle> "<texte>"` for each platform fact verified, trap met or stable preference Soon stated. A lesson that contradicts the model is added as `contre-modèle` and proposed in the report as a change to plugin-forge; it is never applied directly.
 
 Lessons are added before the delivery's memory commit when they change `docs/memoire/`; `LECONS.md` itself lives outside the repository. The phase stays « bilan » until Soon has merged; a later session sets `forge.sh state <dir> phase=terminé`.

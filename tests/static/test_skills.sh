@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
-# The six skills of plugin-forge: header, key rules first, every path and every forge.sh command
-# they cite exists, their triggers hold, the single approval is worded as the hooks read it.
+# The five skills of plugin-forge: header, key rules first, every path and every forge.sh command
+# they cite exists, their triggers hold, the single approval is worded as the hooks read it. The
+# release skill is gone: each merge on main publishes, a plugin enters the catalogue by
+# /plugin-forge:marketplace.
 . "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 . "$PLUGIN_ROOT/tests/components-form.sh"
 SUITE="skills"
 
 AUTO=(new change check)
-MANUAL=(release reaudit marketplace)
+MANUAL=(reaudit marketplace)
 REFS=(docs/QUESTIONS.md docs/PARCOURS.md)
 # A skill comes back whole after a compaction only under 5,000 tokens: 4 characters a token.
 MAX_CHARS=20000
@@ -14,6 +16,20 @@ MAX_CHARS=20000
 # The commands the tool lists, and « help » itself, which lists them.
 commands=$(bash "$PLUGIN_ROOT/scripts/forge.sh" help 2>/dev/null | awk 'NR > 1 { print $1 } END { print "help" }')
 [[ -n $commands ]] && pass "forge.sh help liste ses commandes" || fail "forge.sh help liste ses commandes"
+
+# The release skill and its commands are gone (Soon, 2026-12-14): the version is the commit of main,
+# each merge on main publishes, a plugin enters the catalogue by /plugin-forge:marketplace.
+[[ ! -e $PLUGIN_ROOT/skills/release ]] && pass "skill release retiré : plus de skills/release/" || fail "skill release retiré : plus de skills/release/"
+[[ ! -e $PLUGIN_ROOT/scripts/lib/release.sh ]] && pass "skill release retiré : plus de scripts/lib/release.sh" || fail "skill release retiré : plus de scripts/lib/release.sh"
+same "skill release retiré : forge.sh help ne liste aucune commande release-*" "$(grep -E '^release-' <<<"$commands" | tr '\n' ' ')" ""
+for rel in README.md docs/PARCOURS.md docs/MODELE.md docs/QUESTIONS.md skills/*/SKILL.md; do
+  for file in "$PLUGIN_ROOT"/$rel; do
+    [[ -f $file ]] || continue
+    text=$(<"$file")
+    lacks "${file#"$PLUGIN_ROOT"/} : ne renvoie plus à /plugin-forge:release" "$text" "/plugin-forge:release"
+    lacks "${file#"$PLUGIN_ROOT"/} : ne cite plus de commande forge.sh release-*" "$text" "forge.sh release-"
+  done
+done
 
 # cited_commands <file>: every « forge.sh <command> » the file cites.
 cited_commands() { grep -oE 'forge\.sh"? [a-z][a-z-]+' "$1" | awk '{ print $NF }' | sort -u; }
@@ -33,6 +49,7 @@ for skill in "${AUTO[@]}" "${MANUAL[@]}"; do
   pass "skill $skill : skills/$skill/SKILL.md présent"
   same "skill $skill : name est le nom du dossier" "$(fm_value "$file" name)" "$skill"
   [[ -n $(fm_value "$file" description) ]] && pass "skill $skill : description" || fail "skill $skill : description"
+  lacks "skill $skill : sa frontière ne nomme plus le skill release" "$(fm_value "$file" description)" "(release)"
   first=$(awk 'f < 2 && $0 == "---" { f++; next } f == 2 && /^#+ / { print; exit }' "$file")
   same "skill $skill : les règles clés en tête" "$first" "## Key rules"
   size=$(wc -c <"$file")
@@ -113,6 +130,7 @@ if [[ -s $PLUGIN_ROOT/docs/PARCOURS.md ]]; then
   has "PARCOURS : la relève d'une session réveillée" "$text" "forge.sh takeover <dir>"
   has "PARCOURS : le lanceur se pose avec l'outil" "$text" "forge.sh atelier-install <dir>"
   has "PARCOURS : le /clear de Soon reprend seul" "$text" "the work goes on alone"
+  lacks "PARCOURS : plus de mode publier" "$text" "mode publier"
 fi
 
 # What each skill must keep after a compaction.
@@ -135,8 +153,6 @@ rule change "la relève d'une session réveillée" "forge.sh takeover <dir>"
 rule change "sous le lanceur : commiter l'étape, puis finir le tour" "commit the step, then end the turn"
 rule change "jamais d'arrêt pour demander un /clear" "never stop to ask for a \`/clear\`"
 rule check "lecture seule" "Read-only"
-rule release "sur demande explicite" "explicit"
-rule release "étiquette et fusions restent à Soon" "never merge, never tag"
 rule reaudit "le modèle ne change pas sans Soon" "never edit the model"
 rule marketplace "sur demande explicite" "explicit"
 rule marketplace "fusion, étiquette et push sur main restent à Soon" "never merge, never tag, never push to \`main\`"
@@ -152,14 +168,18 @@ rule marketplace "le disque fait foi" "forge.sh resume"
 rule marketplace "une PR regroupe les changements" "one pull request"
 rule marketplace "une PR en conflit mise à jour sans push forcé" "never by a forced push"
 rule marketplace "une description vient du plugin.json" "forge.sh market-sync"
+rule marketplace "ni version dans une entrée ni étiquette attendue" "no version and no tag is expected"
+rule marketplace "un plugin.json versionné se corrige dans le plugin, par change" "still carries a \`version\` is a gap fixed in the plugin, by \`/plugin-forge:change\`"
+rule marketplace "un dépôt privé est une note : chaque poste connecté à GitHub" "every device that installs the plugin must be connected to GitHub"
 rule marketplace "sans AskUserQuestion, rien ne change" "Without \`AskUserQuestion\`"
 
-# marketplace: the frontier with release and change, the references it reads.
+# marketplace: the frontier with change, the references it reads; no frontier with a release skill
+# that no longer exists.
 if [[ -f $PLUGIN_ROOT/skills/marketplace/SKILL.md ]]; then
   file=$PLUGIN_ROOT/skills/marketplace/SKILL.md
   description=$(fm_value "$file" description)
   has "skill marketplace : sa commande dans la description" "$description" "/plugin-forge:marketplace"
-  has "skill marketplace : pas pour publier (release)" "$description" "(release)"
+  lacks "skill marketplace : plus de frontière avec un skill release" "$description" "release"
   has "skill marketplace : pas pour changer un plugin (change)" "$description" "(change)"
   for ref in docs/QUESTIONS.md docs/MODELE.md; do has "skill marketplace : lit $ref" "$(<"$file")" "\${CLAUDE_PLUGIN_ROOT}/$ref"; done
 fi

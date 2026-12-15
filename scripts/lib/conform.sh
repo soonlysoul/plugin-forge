@@ -55,9 +55,9 @@ fix_import() {
 
 fix_harness() { copy_harness "$1" --missing; }
 
-# M1, M3: the name the cadrage holds, Soon as author, the dedicated repository.
+# M1, M3: the name the cadrage holds, Soon as author, no version, the dedicated repository.
 fix_manifest() {
-  local d=$1 pj=$1/.claude-plugin/plugin.json name old wanted repo licence file cited
+  local d=$1 pj=$1/.claude-plugin/plugin.json name old wanted repo licence file cited version
   name=$(plugin_name "$d") old=$name
   wanted=$(sed -n -E 's/^- nom : (.+) — \[(dit|proposé|hypothèse)\] [0-9-]+$/\1/p' "$d/$MEMORY/CADRAGE.md" | head -n 1)
   if [[ -n $wanted && $wanted != "$name" && -z $(name_error "$wanted") ]]; then
@@ -72,9 +72,11 @@ fix_manifest() {
     json_edit "$pj" '.author = {name: "Soon"}'
     echo "author : Soon, sans e-mail"
   fi
-  if jq -e 'has("version") | not' "$pj" >/dev/null; then
-    json_edit "$pj" '.version = "0.1.0"'
-    echo "version : 0.1.0"
+  # The version of a plugin of the model is the commit of main: a version field leaves, whatever its value.
+  if jq -e 'has("version")' "$pj" >/dev/null; then
+    version=$(jq -r '.version | tostring | .[0:40]' "$pj")
+    json_edit "$pj" 'del(.version)'
+    echo "version « $version » retirée : la version est le commit de main"
   fi
   if jq -e '(.license // "") == ""' "$pj" >/dev/null; then
     licence=MIT
@@ -123,10 +125,11 @@ origin_text() {
 }
 
 # M5: the root files. A third-party plugin keeps its licence file untouched and gains the section
-# that says where it comes from.
+# that says where it comes from. A CHANGELOG that does not open on a dated entry gets one, the day's,
+# above its first entry: the numbered entries stay as they are, below it.
 fix_root() {
-  local d=$1 name version lang entry
-  name=$(plugin_name "$d") version=$(jq -r '.version // "" | tostring' "$d/.claude-plugin/plugin.json")
+  local d=$1 name lang entry first
+  name=$(plugin_name "$d")
   lang=$(sed -n -E 's/^- langue du plugin : (.+) — \[.*$/\1/p' "$d/$MEMORY/CADRAGE.md" 2>/dev/null | head -n 1)
   if [[ ! -s $d/README.md ]]; then
     readme_text "$name" "$(jq -r '.description // "" | tostring' "$d/.claude-plugin/plugin.json")" "${lang:-français}" \
@@ -142,17 +145,26 @@ fix_root() {
     sed "s/^Copyright (c) [0-9]* Soon\$/Copyright (c) $(today | cut -c1-4) Soon/" "$FORGE_ROOT/LICENSE" >"$d/LICENSE"
     echo "LICENSE MIT posée"
   fi
-  if [[ $version =~ $SEMVER ]] && ! grep -qF "## [$version]" "$d/CHANGELOG.md" 2>/dev/null; then
-    if adopted "$d"; then entry=$(changelog_entry "$version" "repris le $(today)" Modifié "Reprise du plugin d'origine et mise au modèle des plugins de Soon, sans changement de comportement.")
-    else entry=$(changelog_entry "$version" "non publiée" Modifié "Mise au modèle des plugins de Soon, sans changement de comportement."); fi
+  first=$(grep -m 1 '^## ' "$d/CHANGELOG.md" 2>/dev/null | tr -d '\r')
+  if [[ ! $first =~ $DATED_ENTRY ]]; then
+    if adopted "$d"; then entry=$(changelog_entry "$(today)" Modifié "Reprise du plugin d'origine et mise au modèle des plugins de Soon, sans changement de comportement.")
+    else entry=$(changelog_entry "$(today)" Modifié "Mise au modèle des plugins de Soon, sans changement de comportement."); fi
     if [[ ! -f $d/CHANGELOG.md ]]; then
       changelog_text "$entry" >"$d/CHANGELOG.md"
-      echo "CHANGELOG.md posé, entrée $version"
+      echo "CHANGELOG.md posé, entrée $(today)"
     else
       E=$entry rewrite "$d/CHANGELOG.md" '!placed && /^## / { print ENVIRON["E"]; print ""; placed = 1 } { print }
         END { if (!placed) { print ""; print ENVIRON["E"] } }'
-      echo "CHANGELOG.md : entrée $version"
+      echo "CHANGELOG.md : entrée $(today) en tête$([[ -z $first ]] || echo ", au-dessus de « ${first:0:60} »")"
     fi
+  fi
+  # The head the former frame wrote announces SemVer: it becomes the model's, word for word.
+  if grep -qxF -- "$CHANGELOG_FORMER_INTRO" "$d/CHANGELOG.md" 2>/dev/null; then
+    F=$CHANGELOG_FORMER_INTRO I=$CHANGELOG_INTRO FT=$CHANGELOG_FORMER_TITLE T=$CHANGELOG_TITLE rewrite "$d/CHANGELOG.md" '
+      $0 == ENVIRON["F"] { print ENVIRON["I"]; next }
+      NR == 1 && $0 == ENVIRON["FT"] { print ENVIRON["T"]; next }
+      { print }'
+    echo "CHANGELOG.md : en-tête sans numéro de version, la version est le commit de main"
   fi
   if [[ ! -f $d/.gitignore ]]; then
     gitignore_text >"$d/.gitignore"

@@ -8,6 +8,9 @@ cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 2
 unset PLUGIN_UNDER_TEST
 
 command -v jq >/dev/null 2>&1 || { echo "bloqué : jq est requis par la suite et introuvable dans le PATH." >&2; exit 2; }
+# The shared helpers, for validate_strict.
+# shellcheck source=tests/lib.sh
+. tests/lib.sh || { echo "bloqué : tests/lib.sh, le harnais partagé, est introuvable." >&2; exit 2; }
 
 # Always-on context budget. OVER_BUDGET=fail fails the suite beyond it; alert only says so.
 MAX_ALWAYS_ON_TOKENS=1000
@@ -50,7 +53,8 @@ for i in "${!suites[@]}"; do
 done
 
 # The official validator only checks what its target names: the root is the marketplace and the
-# plugin, plugin.json the manifest, agents/ and skills/ the components.
+# plugin, plugin.json the manifest, agents/ and skills/ the components. A plugin of the model
+# carries no version: validate_strict (tests/lib.sh) tolerates the one warning of that, no other.
 printf '\n== claude plugin validate --strict\n'
 if command -v claude >/dev/null 2>&1; then
   for target in . .claude-plugin/plugin.json skills agents; do
@@ -60,8 +64,9 @@ if command -v claude >/dev/null 2>&1; then
     elif [[ ! -e $target ]]; then
       printf '  sauté  %s (absent)\n' "$target"
       skipped+=("claude plugin validate $target --strict ($target absent)")
-    elif output=$(claude plugin validate "$target" --strict 2>&1); then
-      printf '  ok     %s\n' "$target"
+    elif output=$(validate_strict "$target" 2>&1); then
+      if [[ $output == *$'\n'"toléré : "* ]]; then printf '  ok     %s (seul avertissement, toléré : « No version specified »)\n' "$target"
+      else printf '  ok     %s\n' "$target"; fi
       passed+=("claude plugin validate $target --strict")
     else
       printf '  ÉCHEC  %s\n%s\n' "$target" "$output"

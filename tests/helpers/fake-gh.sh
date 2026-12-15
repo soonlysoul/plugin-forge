@@ -49,16 +49,15 @@ FAKE
   [[ :$PATH: == *":$bin:"* ]] || export PATH="$bin:$PATH"
 }
 
-# fake_gh_plugin <fixtures> <owner/repo> <name> <version> <description> [tag...]: the readers of
-# one plugin repository — its plugin.json on the default branch, public and not archived, its tags.
+# fake_gh_plugin <fixtures> <owner/repo> <name> <description> [version]: the readers of one plugin
+# repository — public and not archived, its plugin.json on the default branch. That plugin.json
+# carries no version, as the model wants (M3), unless one is given: a plugin not yet brought to it.
 fake_gh_plugin() {
-  local f=$1 repo=$2 name=$3 version=$4 description=$5
-  shift 5
+  local f=$1 repo=$2 name=$3 description=$4 version=${5:-}
   mkdir -p "$f/api/repos/$repo/contents/.claude-plugin"
-  jq -n --arg c "$(jq -n --arg n "$name" --arg v "$version" --arg d "$description" '{name: $n, version: $v, description: $d}' | base64)" \
+  jq -n --arg c "$(jq -n --arg n "$name" --arg v "$version" --arg d "$description" '{name: $n} + (if $v == "" then {} else {version: $v} end) + {description: $d}' | base64)" \
     '{name: "plugin.json", path: ".claude-plugin/plugin.json", encoding: "base64", content: $c}' >"$f/api/repos/$repo/contents/.claude-plugin/plugin.json.json"
   jq -n --arg r "$repo" '{full_name: $r, private: false, archived: false, default_branch: "main"}' >"$f/api/repos/$repo.json"
-  jq -n '[$ARGS.positional[] | {name: .}]' --args -- "$@" >"$f/api/repos/$repo/tags.json"
 }
 
 # path_without_gh: a PATH where every command of the current one is found, except gh.

@@ -191,6 +191,34 @@
     }
   },
   {
+    "id": "manifest-version-absent-warns",
+    "statement": "Without `version` in plugin.json, `claude plugin validate --strict` exits 1 on one warning, `No version specified`, at the path `version`; at the root of a local marketplace whose entry sets no `version` either, the marketplace adds the same warning at `plugins[0] plugin.json → version`, and validation reports no other warning or error.",
+    "claude_version": "2.1.347",
+    "date": "2026-12-14",
+    "source": "https://code.claude.com/docs/en/plugins/manifest-reference#validate-the-manifest",
+    "status": "verified",
+    "probe": {
+      "files": {
+        ".claude-plugin/plugin.json": "{\"name\":\"plugin-sonde\",\"description\":\"Probe.\",\"author\":{\"name\":\"Soon\"}}",
+        ".claude-plugin/marketplace.json": "{\"name\":\"plugin-sonde\",\"description\":\"Local marketplace.\",\"owner\":{\"name\":\"Soon\"},\"plugins\":[{\"name\":\"plugin-sonde\",\"source\":\"./\",\"description\":\"Probe.\"}]}"
+      },
+      "command": "validate-json",
+      "target": ".",
+      "expect": {
+        "exit": 1,
+        "jq": "(.manifest.errors | length) == 0 and ([.manifest.warnings[].path] == [\"plugins[0] plugin.json → version\"]) and (.contents | length) == 1 and (.contents[0].errors | length) == 0 and ([.contents[0].warnings[].path] == [\"version\"]) and all(.manifest.warnings[], .contents[0].warnings[]; .message | startswith(\"No version specified\"))"
+      }
+    }
+  },
+  {
+    "id": "manifest-version-absent-commit",
+    "statement": "When neither plugin.json nor the marketplace entry sets `version`, Claude Code computes the version from the source: for a `github`, `url` or `git-subdir` source, the commit SHA of the source shortened to 12 characters; for a relative path inside a Git-hosted marketplace, the commit SHA of the installed directory. `claude plugin update` and background auto-update compute the version again and replace the cached copy only when it differs, so each new commit reaches users; a `version` set in plugin.json keeps them on the cached copy until the string changes. Seen on this machine (Claude Code 2.1.347, a HOME of its own, a local git marketplace with a relative-path entry): the recorded version of a plugin without `version` was the 12-character commit, `claude plugin update` moved it to the next commit, and once plugin.json set `1.0.0` a later commit left it at `1.0.0`. No free probe of the base installs or updates a plugin, and background auto-update takes a real session. Fallback: a machine that has not picked up a merge is updated by hand, `claude plugin marketplace update soon` then `claude plugin update <name>@soon`, which prints the version it computed.",
+    "claude_version": "2.1.347",
+    "date": "2026-12-14",
+    "source": "https://code.claude.com/docs/en/plugins/loading#how-claude-code-computes-the-version",
+    "status": "to-verify"
+  },
+  {
     "id": "manifest-homepage-must-be-url",
     "statement": "`homepage` must parse as a URL; `repository` is not validated; `license` is an SPDX identifier.",
     "claude_version": "2.1.337",
@@ -413,6 +441,14 @@
         "match": "plugin.json wins"
       }
     }
+  },
+  {
+    "id": "marketplace-private-github-credential-helper",
+    "statement": "A private repository is fetched with `git` run on the user's machine with interactive prompts turned off and the credentials that machine already holds: Claude Code has no git token of its own, and an entry with a private `github` source fails at install without them. For a GitHub `owner/repo`, Claude Code clones over SSH when `ssh -T git@github.com` succeeds, otherwise over HTTPS, where the git credential helper may not prompt: a credential it already stores works, and on GitHub `gh auth login` followed by `gh auth setup-git` stores one. For a private marketplace, the background auto-update check uses the configured credential helpers and never prompts: `GITHUB_TOKEN` or another token in the environment alone does not authenticate it, a credential helper such as the `gh` CLI's, which reads `GH_TOKEN` and `GITHUB_TOKEN`, does; when it cannot authenticate, the existing checkout stays in place and the plugins keep working from the last synced state. No free probe reaches a private repository. Fallback: `forge.sh market-status` and `forge.sh market-add` note a private repository without counting it as a gap and give each machine `gh auth login` then `gh auth setup-git`; a machine that still cannot fetch keeps its installed copy.",
+    "claude_version": "2.1.347",
+    "date": "2026-12-14",
+    "source": "https://code.claude.com/docs/en/plugins/host-marketplace#grant-access-to-a-private-marketplace",
+    "status": "to-verify"
   },
   {
     "id": "marketplace-renames",

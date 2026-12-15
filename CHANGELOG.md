@@ -1,8 +1,28 @@
-# Journal des versions
+# Journal des modifications
 
-Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/) ; versionnage [SemVer](https://semver.org/lang/fr/) : correctif pour une consigne corrigée, mineure pour un composant ajouté, majeure pour un changement qui casse l'existant.
+Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Pas de numéro de version : la version de plugin-forge est le commit de `main`, et chaque fusion sur `main` publie. Chaque pull request ajoute ce qu'elle change sous une entrée datée, `## AAAA-MM-JJ`, en tête ; les entrées numérotées, plus bas, datent d'avant le 2026-12-14.
 
-## [Non publié]
+## 2026-12-14
+
+### Ajouté
+
+- `forge.sh changelog-add <dir> <rubrique> <texte>` écrit une ligne sous l'entrée du jour du CHANGELOG, dans la rubrique Ajouté, Modifié, Corrigé ou Retiré : il pose l'entrée `## AAAA-MM-JJ` en tête et la rubrique à sa place quand elles manquent, ne double pas une ligne déjà là et ne commite rien. `forge.sh changelog-check <dir> [base]` contrôle à la livraison que la branche, depuis `origin/main` (sinon `main`), ajoute une ligne sous la première entrée, datée ; il lit les commits, depuis un worktree aussi.
+- Trois faits de plateforme dans la base : `manifest-version-absent-warns` (sans `version`, la validation stricte échoue sur le seul avertissement « No version specified », une fois par manifeste ; une sonde gratuite le revérifie à chaque `forge.sh reaudit`), `manifest-version-absent-commit` (sans version, Claude Code fait la version du commit de la source, 12 caractères pour une source `github` ; à vérifier, vu sur ce poste) et `marketplace-private-github-credential-helper` (un dépôt privé se lit avec les identifiants git que le poste tient déjà, sans invite ; à vérifier). Le modèle les cite en M3, M4, M17 et M27, qui dit aussi qu'un dépôt privé au catalogue est noté, sans être un écart.
+
+### Modifié
+
+- Plus de numéro de version : la version d'un plugin est le commit de `main`, chaque fusion sur `main` est une publication que les postes en mise à jour automatique reçoivent seuls. Le modèle ne veut plus de champ `version` dans `plugin.json` (M3) ni dans l'entrée d'une marketplace (M4, M27), et n'attend plus d'étiquette pour publier ; `forge.sh check` signale un champ `version`, quelle que soit sa valeur. plugin-forge lui-même n'en porte plus.
+- Le CHANGELOG s'ouvre sur une entrée datée, `## AAAA-MM-JJ`, que chaque pull request complète (M5) ; les entrées numérotées d'avant restent en dessous. `forge.sh check` signale une première entrée non datée, et non plus une entrée manquante pour la version de `plugin.json`.
+- Validation stricte (M17) : sans version, `claude plugin validate --strict` échoue sur le seul avertissement « No version specified » (constaté sur Claude Code 2.1.346). La suite le tolère, et lui seul : `validate_strict`, dans `tests/lib.sh` que chaque plugin porte, lit le rapport `--json` du validateur et échoue sur tout autre avertissement, sur toute erreur ; `tests/run-all.sh` et `forge.sh audit` s'en servent.
+- Chaque pull request de `new` et de `change` ajoute ses lignes au CHANGELOG : chaque étape fonctionnelle, ou la livraison, avec `forge.sh changelog-add` ; `forge.sh changelog-check` est une condition de fin et passe avant la poussée (`docs/PARCOURS.md`, skills `new` et `change`). Le bilan dit que la fusion sur `main` publie, et renvoie un plugin absent du catalogue à `/plugin-forge:marketplace`.
+- `forge.sh market-status` et `market-add` n'attendent plus d'étiquette `<nom>--v<version>` : une entrée ne porte pas de version, et un `plugin.json` qui en porte encore une est un écart (avertissement pour `market-add`) à corriger dans le plugin par `/plugin-forge:change` ; un dépôt privé est noté sans être un écart — chaque poste qui l'installe doit être connecté à GitHub.
+- README : plugin-forge n'a plus de numéro de version — chaque fusion sur `main` est une publication, reçue seule par un poste en mise à jour automatique, ou à la main (`claude plugin marketplace update soon` puis `claude plugin update plugin-forge@soon`) ; chaque pull request ajoute sa ligne datée au CHANGELOG (`forge.sh changelog-add`), que la livraison contrôle (`forge.sh changelog-check`) ; le modèle résumé sans version (M3, M4, M5, M17, M27) ; la suite valide en strict par `validate_strict`, au seul avertissement « No version specified » près.
+
+### Retiré
+
+- Le skill `release` et `scripts/lib/release.sh`, avec leurs commandes de version, de CHANGELOG, d'entrée au catalogue et d'étiquette — `forge.sh release-check`, `forge.sh release-version`, `forge.sh release-prepare`, `forge.sh release-open`, `forge.sh release-entry`, `forge.sh release-close`, `forge.sh release-commands` : chaque fusion sur `main` publie, l'entrée du CHANGELOG s'écrit dans chaque pull request (`forge.sh changelog-add`), et un plugin entre dans la marketplace `soon` par `/plugin-forge:marketplace`. La garde n'ouvre plus une copie du catalogue qu'au marqueur que pose `forge.sh market-open` ; `forge.sh market-close` retire le marqueur qu'une publication d'avant aurait laissé.
+
+## 2026-12-09
 
 ### Ajouté
 

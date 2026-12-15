@@ -242,7 +242,8 @@ mutant "état rangé ailleurs que sous .claude/<plugin>/" 's#/\.claude/\$PLUGIN/
 ok "aucun écart au modèle" forge check "$d"
 ok "mémoire du plugin en forme" forge memory-check "$d"
 if command -v claude >/dev/null 2>&1; then
-  ok "validation stricte du plugin" claude plugin validate "$d" --strict
+  # M17: strict validation, the warning « No version specified » alone tolerated.
+  ok "validation stricte du plugin, au seul avis de version près" validate_strict "$d"
   OUT=$(bash "$d/tests/run-all.sh" 2>&1); rc=$?
   same "la suite du plugin sort 0" "$rc" "0"
   has "verdict de la suite" "$(tail -n 1 <<<"$OUT")" "suite verte"

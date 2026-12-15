@@ -186,6 +186,37 @@ ok "l'effet sur les postes a pour secours forge.sh market-commands" jq -e '
   [.[] | select(.id == "marketplace-force-remove-effect" or .id == "marketplace-renames-effect")]
   | length == 2 and all(.[]; .statement | contains("Fallback:") and contains("forge.sh market-commands"))' "$BASE"
 has "… une commande que l'outil connaît" "$(bash "$FORGE" help 2>&1)" "  market-commands "
+# The facts of the version (M3, M4, M17, M27). Without `version`, strict validation fails on the
+# one warning « No version specified », once per manifest: a free probe re-checks it at each
+# re-audit. The version is then the commit, and a private github source is fetched with the git
+# credentials the machine already holds: the documentation says both, and only an install and an
+# update on a machine prove them, so they stay to verify, with their fallback.
+while read -r id kind status; do
+  same "fait de la version $id : sonde $kind, $status" \
+    "$(jq -r --arg id "$id" '.[] | select(.id == $id) | "\(.probe.command // "aucune") \(.status)"' "$BASE")" "$kind $status"
+done <<'FACTS'
+manifest-version-absent-warns validate-json verified
+manifest-version-absent-commit aucune to-verify
+marketplace-private-github-credential-helper aucune to-verify
+FACTS
+ok "la sonde de la version absente : plugin.json et l'entrée de la marketplace locale, sans version ni l'un ni l'autre" jq -e '
+  .[] | select(.id == "manifest-version-absent-warns") | .probe
+  | (.files[".claude-plugin/plugin.json"] | fromjson | has("version") | not)
+    and (.files[".claude-plugin/marketplace.json"] | fromjson | .plugins | length == 1 and (.[0] | has("version") | not))' "$BASE"
+same "… sortie 1, sur un seul avertissement par manifeste : version, et plugins[0] plugin.json → version" \
+  "$(jq -r '.[] | select(.id == "manifest-version-absent-warns") | .probe | "\(.expect.exit) \(.expect.jq
+      | contains("[\"plugins[0] plugin.json → version\"]") and contains("[\"version\"]") and contains("No version specified"))"' "$BASE")" "1 true"
+ok "le commit fait la version : 12 caractères, une version écrite fige les postes, dit par la page du chargement" jq -e '
+  .[] | select(.id == "manifest-version-absent-commit")
+  | (.source | startswith("https://code.claude.com/docs/en/plugins/loading#"))
+    and (.statement | contains("12 characters") and contains("auto-update") and contains("until the string changes"))' "$BASE"
+ok "un dépôt privé : les identifiants git du poste, sans invite, dit par la page de l'hébergement" jq -e '
+  .[] | select(.id == "marketplace-private-github-credential-helper")
+  | (.source | startswith("https://code.claude.com/docs/en/plugins/host-marketplace#"))
+    and (.statement | contains("gh auth setup-git") and contains("GITHUB_TOKEN"))' "$BASE"
+has_fallback manifest-version-absent-commit "claude plugin update <name>@soon"
+has_fallback marketplace-private-github-credential-helper "forge.sh market-status"
+ok "… la note que market-status et market-add donnent pour un dépôt privé" grep -q 'gh auth login, gh auth setup-git' "$PLUGIN_ROOT/scripts/lib/market.sh"
 OUT=$(bash "$FORGE" facts show cli-print-continue-fork 2>&1)
 has "facts show dit les lancements d'une sonde print-offline" "$OUT" "claude -p"
 has "facts show dit le filtre lu sur le rapport" "$OUT" "filtre jq"

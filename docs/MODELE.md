@@ -28,29 +28,31 @@ Chaque plugin vit dans son propre dépôt, `soonlysoul/<nom>`. `homepage` et `re
 
 ### M3. Manifeste
 
-`.claude-plugin/plugin.json` porte `name`, `version` (SemVer), `description`, `author` (`{"name": "Soon"}`, sans e-mail), `license`, `homepage`, `repository`, et au besoin `keywords` et `engines`. Il ne porte aucun champ que la plateforme ignore. Les hooks et les serveurs MCP sont déclarés dans leurs fichiers, pas dans le manifeste.
+`.claude-plugin/plugin.json` porte `name`, `description`, `author` (`{"name": "Soon"}`, sans e-mail), `license`, `homepage`, `repository`, et au besoin `keywords` et `engines`. Il ne porte pas de champ `version` : la version d'un plugin est le commit de `main`, et chaque fusion sur `main` est une publication, que les postes en mise à jour automatique reçoivent seuls. Il ne porte aucun champ que la plateforme ignore. Les hooks et les serveurs MCP sont déclarés dans leurs fichiers, pas dans le manifeste.
 
-- Contrôle : `check` (`[manifeste]`) ; validation stricte (M17).
-- Raison : un champ absent ou inconnu est un avertissement, donc un échec en strict ; la plateforme ne vérifie pas que la version est SemVer, le modèle le fait ; aucun identifiant personnel dans un fichier publié.
-- Source : `manifest-name-only-required`, `manifest-missing-metadata-warns`, `manifest-unknown-key-warns`, `manifest-author-name-required`, `manifest-version-free-string`, `manifest-engines-form`.
+- Contrôle : `check` (`[manifeste]` ; un champ `version`, quelle que soit sa valeur, est un écart) ; validation stricte (M17).
+- Raison : une version écrite fige les postes sur elle tant que la chaîne ne change pas — il faudrait l'augmenter à chaque fusion, ou ce qui est fusionné n'arrive sur aucun poste ; sans elle, le commit de `main` fait la version. Un champ inconnu est un avertissement, donc un échec en strict ; la version absente en est un aussi, le seul que la suite tolère (M17). Aucun identifiant personnel dans un fichier publié.
+- Source : `manifest-name-only-required`, `manifest-missing-metadata-warns`, `manifest-unknown-key-warns`, `manifest-author-name-required`, `manifest-version-free-string`, `manifest-engines-form`, `manifest-version-absent-warns` ; `manifest-version-absent-commit` (à vérifier : dit par la documentation du jour et vu sur ce poste, mais aucune sonde gratuite de la base n'installe ni ne met à jour un plugin — secours : un poste qui n'a pas reçu une fusion se met à jour à la main, `claude plugin marketplace update soon` puis `claude plugin update <nom>@soon`, qui affiche la version calculée) ; Soon (« besoin version = commit », « règle version », 2026-12-14).
 
 ### M4. Marketplace locale
 
-`.claude-plugin/marketplace.json` déclare une marketplace du nom du plugin, propriétaire Soon, avec une seule entrée : le plugin, `"source": "./"`, sans version.
+`.claude-plugin/marketplace.json` déclare une marketplace du nom du plugin, propriétaire Soon, avec une seule entrée : le plugin, `"source": "./"`, sans version — le plugin n'en porte aucune, sa version est le commit de `main` (M3).
 
-- Contrôle : `check` (`[manifeste] marketplace.json`) ; validation stricte de la racine, qui valide les deux manifestes ensemble.
-- Raison : le plugin s'installe et se teste depuis son seul dépôt ; la version ne vit que dans `plugin.json`, une seconde copie diverge.
-- Source : `marketplace-required-fields`, `marketplace-local-source-root`, `marketplace-root-validates-both`, `marketplace-version-in-plugin-json`.
+- Contrôle : `check` (`[manifeste] marketplace.json`) ; validation stricte de la racine, qui valide les deux manifestes ensemble — elle avertit de la version absente pour l'entrée aussi, avertissement toléré (M17).
+- Raison : le plugin s'installe et se teste depuis son seul dépôt ; la version de l'entrée ne cède qu'à celle de `plugin.json` : sans celle-ci, une version dans l'entrée fixerait la version du plugin et figerait les postes sur elle.
+- Source : `marketplace-required-fields`, `marketplace-local-source-root`, `marketplace-root-validates-both`, `marketplace-version-in-plugin-json`, `manifest-version-absent-warns` ; Soon (« règle version », 2026-12-14).
 
 ### M5. Fichiers racine
 
-`LICENSE` (MIT, au nom de Soon), `README.md` complet, `CHANGELOG.md` avec une entrée pour la version de `plugin.json`, `.gitignore`. Pas de `CLAUDE.md` à la racine.
+`LICENSE` (MIT, au nom de Soon), `README.md` complet, `CHANGELOG.md`, `.gitignore`. Pas de `CLAUDE.md` à la racine.
+
+`CHANGELOG.md` s'ouvre sur une entrée datée, `## AAAA-MM-JJ` : chaque pull request de création ou de modification y ajoute ce qu'elle change, sous l'entrée du jour, dans les sections de Keep a Changelog. Les entrées numérotées d'avant, `## [x.y.z] — date`, restent en dessous.
 
 Un plugin venu d'un tiers garde sa licence telle quelle et son attribution : `AUDIT.md` dit `origine : tiers — <auteur>, <source>`, et le README porte une section `## Origine`.
 
-- Contrôle : `check` (`[racine]`).
-- Raison : retirer la licence ou l'attribution d'un tiers n'est pas permis ; un `CLAUDE.md` à la racine d'un plugin n'est pas chargé et fait échouer le strict ; un README « À compléter » n'est pas un README.
-- Source : `manifest-claude-md-at-root-warns`, `marketplace-readme-install-advice` ; Soon (« tout le modèle », licence et attribution d'origine conservées).
+- Contrôle : `check` (`[racine]` ; la première entrée `## ` du CHANGELOG est datée, `## AAAA-MM-JJ`).
+- Raison : retirer la licence ou l'attribution d'un tiers n'est pas permis ; un `CLAUDE.md` à la racine d'un plugin n'est pas chargé et fait échouer le strict ; un README « À compléter » n'est pas un README ; sans numéro de version, l'entrée datée dit ce que chaque fusion sur `main` publie.
+- Source : `manifest-claude-md-at-root-warns`, `marketplace-readme-install-advice` ; Soon (« tout le modèle », licence et attribution d'origine conservées ; « changelog », 2026-12-14).
 
 ## Mémoire et arborescence
 
@@ -168,11 +170,11 @@ Chaque plugin porte `tests/run-all.sh` (sortie 0, 1, ou 2 quand un prérequis ma
 
 ### M17. Validation stricte
 
-`claude plugin validate --strict` est vert sur la racine, sur `.claude-plugin/plugin.json`, sur `skills` et sur `agents`.
+`claude plugin validate --strict` est vert sur la racine, sur `.claude-plugin/plugin.json`, sur `skills` et sur `agents`, à un avertissement près : « No version specified », que le validateur donne pour un manifeste sans `version` et, à la racine, pour l'entrée de la marketplace locale. Le modèle veut cette version absente (M3) : la suite tolère cet avertissement, et lui seul ; tout autre avertissement, toute erreur reste un échec. La fonction `validate_strict` de `tests/lib.sh`, que chaque plugin porte (M16), en décide sur le rapport `--json` du validateur ; `tests/run-all.sh` et l'audit (`forge.sh audit`) s'en servent.
 
-- Contrôle : la suite du plugin.
-- Raison : un fait de plateforme n'est acquis que si la documentation du jour et le validateur le confirment ; le validateur ne contrôle que ce que sa cible nomme.
-- Source : `cli-validate-exit-codes`, `cli-validate-targets`, `cli-validate-json-report`.
+- Contrôle : la suite du plugin (`tests/run-all.sh`, par `validate_strict`).
+- Raison : un fait de plateforme n'est acquis que si la documentation du jour et le validateur le confirment ; le validateur ne contrôle que ce que sa cible nomme ; sans version, le strict échoue sur ce seul avertissement, qu'aucun champ ne fait taire sans figer les postes ; tolérer davantage laisserait passer un vrai défaut.
+- Source : `cli-validate-exit-codes`, `cli-validate-targets`, `cli-validate-json-report`, `manifest-missing-metadata-warns`, `manifest-version-absent-warns` ; Soon (« validation stricte », 2026-12-14).
 
 ### M18. Coût en contexte
 
@@ -218,9 +220,9 @@ Avec Soon : le français — README, messages des outils, mémoire, bilan. Dans 
 
 ### M23. Gestes
 
-Restent à Soon : fusionner, pousser sur `main`, pousser en force, réécrire un historique publié, poser une étiquette ou créer une release, supprimer un dépôt, modifier la marketplace `soon` hors d'une publication ou d'un travail sur le catalogue. La marketplace `soon` ne change que pendant une publication, par `/plugin-forge:release`, ou un travail sur le catalogue (M27), par `/plugin-forge:marketplace`, chacun ouvert par sa commande — `forge.sh release-open`, `forge.sh market-open` — après l'accord de Soon sur son plan, et refermé ensuite. Un geste sortant — push d'une branche, pull request, création de dépôt — attend l'accord : le « Oui » sans note de Soon à « Approuver le plan ? », inscrit dans `PLAN.md` par le hook, lié à l'empreinte de `CADRAGE.md`. Claude ne remplit jamais la réponse et n'écrit jamais la ligne.
+Restent à Soon : fusionner, pousser sur `main`, pousser en force, réécrire un historique publié, poser une étiquette ou créer une release, supprimer un dépôt, modifier la marketplace `soon` hors d'un travail sur le catalogue. Publier n'est pas un geste de plus : la fusion sur `main` publie (M3), et un plugin entre au catalogue par `/plugin-forge:marketplace`. La marketplace `soon` ne change que pendant un travail sur le catalogue (M27), par `/plugin-forge:marketplace`, ouvert par sa commande — `forge.sh market-open` — après l'accord de Soon sur son plan, et refermé ensuite. Un geste sortant — push d'une branche, pull request, création de dépôt — attend l'accord : le « Oui » sans note de Soon à « Approuver le plan ? », inscrit dans `PLAN.md` par le hook, lié à l'empreinte de `CADRAGE.md`. Claude ne remplit jamais la réponse et n'écrit jamais la ligne.
 
-- Contrôle : les hooks `guard.sh` et `accord.sh` de plugin-forge, testés sur entrées simulées (`tests/hooks/`) ; `tests/integration/test_release.sh` et `tests/integration/test_market.sh` : `release-open` et `market-open` refusent sans l'accord de Soon sur le plan.
+- Contrôle : les hooks `guard.sh` et `accord.sh` de plugin-forge, testés sur entrées simulées (`tests/hooks/`) — la garde n'ouvre une copie du catalogue qu'au marqueur que pose `market-open` ; `tests/integration/test_market.sh` : `market-open` refuse sans l'accord de Soon sur le plan.
 - Raison : un seul accord, donné par Soon et par lui seul ; la garde arrête un geste tapé par erreur, pas un contournement délibéré.
 - Source : `hook-pretooluse-decision`, `hook-posttooluse-input`, `askuserquestion-answers-not-set-by-claude`, `cli-plugin-tag` ; `askuserquestion-posttooluse-response` et `askuserquestion-prefill-visible` (à vérifier : relevés par plugin-plugin sur Claude Code 2.1.316, absents de la documentation du jour — secours : `forge.sh accord-line`, que Soon colle lui-même).
 
@@ -278,12 +280,12 @@ Dans un plugin généré, c'est la règle de bascule que `forge.sh add <dir> res
 
 La marketplace `soon` est le dépôt `soonlysoul/claude-plugins`. Un travail sur ce catalogue se fait dans une copie complète du dépôt, jamais dans celle que Claude Code tient à jour sous `~/.claude/plugins/` ; par défaut `$(forge.sh market-home)/claude-plugins`. Elle est ouverte par `forge.sh market-open` sous l'accord valide de Soon sur un plan de catalogue, et refermée par `forge.sh market-close`. Ce plan et sa mémoire vivent sur le poste, en mode « catalogue », sous `${XDG_DATA_HOME:-~/.local/share}/plugin-forge/marketplace/docs/memoire/` (`forge.sh market-home`) ; le plan et le bilan partent aussi dans le corps de la pull request. Un plan, une branche et une pull request : tous ses changements partent ensemble.
 
-Une entrée liste un plugin par son dépôt, du même nom : `{"source": "github", "repo": "<propriétaire>/<nom>"}`, sans version — elle ne vit que dans `plugin.json` (M4) —, avec la description de son `plugin.json`, jamais écrite à la main (`forge.sh market-add`, `forge.sh market-sync`).
+Une entrée liste un plugin par son dépôt, du même nom : `{"source": "github", "repo": "<propriétaire>/<nom>"}`, sans version — le plugin n'en porte aucune, sa version est le commit de `main` (M3, M4) —, avec la description de son `plugin.json`, jamais écrite à la main (`forge.sh market-add`, `forge.sh market-sync`). Aucune étiquette n'est attendue : la fusion sur `main` publie. Un plugin dont le dépôt est privé peut y figurer : `forge.sh market-status` et `forge.sh market-add` le notent, sans en faire un écart — chaque poste qui l'installe doit être connecté à GitHub, `gh auth login` puis `gh auth setup-git`, car Claude Code le lit avec les identifiants git que le poste tient déjà, sans rien demander.
 
 Retirer un plugin, c'est retirer son entrée et renvoyer son nom, dans `renames`, vers null ou vers son successeur déjà au catalogue (`forge.sh market-remove`). `renames` est un historique en ajout seul : une clé s'ajoute, aucune ne change, et un successeur n'est pas lui-même une clé de `renames`. `forceRemoveDeletedPlugins` se pose au choix de Soon (`--force-remove`).
 
 Restent à Soon les fusions, la suppression des branches fusionnées, l'archivage des dépôts retirés et les désinstallations sur ses postes : `forge.sh market-commands` les donne au bilan, dans l'ordre, et n'en exécute aucune.
 
-- Contrôle : la suite — `tests/integration/test_market.sh` (ouverture sous l'accord, refus de la copie de Claude Code, forme d'une entrée, retrait, chaînes de `renames`, commandes de Soon) et `tests/hooks/test_guard.sh` (une copie fermée ne se modifie pas) ; `forge.sh market-status <copie>`, en lecture seule, sortie 1 sur un écart ; `claude plugin validate <copie> --strict`.
-- Raison : le catalogue public reste sans fichier de travail, et une copie supprimée n'emporte pas la mémoire ; la copie de Claude Code est écrasée à chaque mise à jour ; des pull requests parallèles touchent des lignes voisines et se mettent en conflit ; une version dans l'entrée diverge de celle de `plugin.json`, qui l'emporte ; une description écrite à la main dérive ; un nom retiré sans `renames` laisse sur chaque poste un plugin introuvable, et Claude Code suit `renames` depuis le nom le plus ancien, par ses clés avant les entrées — une clé réécrite rompt la migration ; ce que la mise à jour du catalogue fait sur un poste n'est pas prouvé, d'où les désinstallations de secours.
-- Source : `marketplace-github-source`, `marketplace-version-in-plugin-json`, `marketplace-renames`, `marketplace-renames-chain-keys-first`, `marketplace-renames-entry-mapped-null`, `marketplace-force-remove-deleted`, `marketplace-force-remove-boolean` ; `marketplace-force-remove-effect` et `marketplace-renames-effect` (à vérifier : dits par la documentation du jour, seule une vraie mise à jour du catalogue sur un poste les prouve — secours : `forge.sh market-commands` donne les désinstallations, et l'installation d'un successeur, que Soon lance sur chaque poste après `claude plugin marketplace update soon`) ; Soon (« mode marketplace », « retrait d'un plugin », « dépôts retirés », 2026-12-08, et l'emplacement de la mémoire du catalogue, dans le plan qu'il a approuvé le 2026-12-08).
+- Contrôle : la suite — `tests/integration/test_market.sh` (ouverture sous l'accord, refus de la copie de Claude Code, forme d'une entrée, retrait, chaînes de `renames`, commandes de Soon, dépôt privé noté sans écart) et `tests/hooks/test_guard.sh` (une copie fermée ne se modifie pas) ; `forge.sh market-status <copie>`, en lecture seule, sortie 1 sur un écart ; `claude plugin validate <copie> --strict`.
+- Raison : le catalogue public reste sans fichier de travail, et une copie supprimée n'emporte pas la mémoire ; la copie de Claude Code est écrasée à chaque mise à jour ; des pull requests parallèles touchent des lignes voisines et se mettent en conflit ; une version dans l'entrée figerait les postes sur elle, et une étiquette n'ajoute rien au commit de `main` qui fait la version ; un dépôt privé ne se lit qu'avec les identifiants que le poste tient déjà, d'où une note pour chaque poste et non un écart ; une description écrite à la main dérive ; un nom retiré sans `renames` laisse sur chaque poste un plugin introuvable, et Claude Code suit `renames` depuis le nom le plus ancien, par ses clés avant les entrées — une clé réécrite rompt la migration ; ce que la mise à jour du catalogue fait sur un poste n'est pas prouvé, d'où les désinstallations de secours.
+- Source : `marketplace-github-source`, `marketplace-version-in-plugin-json`, `marketplace-renames`, `marketplace-renames-chain-keys-first`, `marketplace-renames-entry-mapped-null`, `marketplace-force-remove-deleted`, `marketplace-force-remove-boolean` ; `marketplace-force-remove-effect` et `marketplace-renames-effect` (à vérifier : dits par la documentation du jour, seule une vraie mise à jour du catalogue sur un poste les prouve — secours : `forge.sh market-commands` donne les désinstallations, et l'installation d'un successeur, que Soon lance sur chaque poste après `claude plugin marketplace update soon`) ; `manifest-version-absent-commit` et `marketplace-private-github-credential-helper` (à vérifier : dits par la documentation du jour, seules une installation et une mise à jour sur un poste les prouvent — secours : un poste qui n'a pas reçu une fusion se met à jour à la main, `claude plugin marketplace update soon` puis `claude plugin update <nom>@soon`, et la note de `forge.sh market-status` donne à chaque poste `gh auth login` puis `gh auth setup-git`) ; Soon (« mode marketplace », « retrait d'un plugin », « dépôts retirés », 2026-12-08, et l'emplacement de la mémoire du catalogue, dans le plan qu'il a approuvé le 2026-12-08 ; « besoin version = commit », « dépôt privé au catalogue », 2026-12-14).

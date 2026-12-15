@@ -7,7 +7,8 @@
 # shellcheck source=/dev/null
 . "$FORGE_ROOT/tests/components-form.sh"
 
-SEMVER='^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+# The heading that opens a CHANGELOG of the model: « ## AAAA-MM-JJ » (M5).
+DATED_ENTRY='^## [0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])([[:space:]]|$)'
 NAME_FORM='^plugin-[a-z0-9]+(-[a-z0-9]+)*$'
 # What a plugin keeps at its root: the platform's component folders, the model's own, root files.
 ROOT_DIRS=' skills commands agents hooks output-styles themes monitors workflows bin evals scripts servers tests docs assets '
@@ -50,8 +51,8 @@ gaps_manifest() {
   name=$(jq -r '.name // "" | tostring' "$pj")
   error=$(name_error "$name")
   [[ -z $error ]] || echo "[manifeste] nom $error"
-  value=$(jq -r '.version // "" | tostring' "$pj")
-  [[ $value =~ $SEMVER ]] || echo "[manifeste] version « $value » hors SemVer"
+  jq -e 'has("version") | not' "$pj" >/dev/null \
+    || echo "[manifeste] version « $(jq -r '.version | tostring | .[0:40]' "$pj") » : aucun champ version, la version est le commit de main"
   jq -e '.description | type == "string" and length > 0' "$pj" >/dev/null || echo "[manifeste] description absente"
   jq -e '.author == {name: "Soon"}' "$pj" >/dev/null \
     || echo "[manifeste] author : {\"name\": \"Soon\"} attendu, sans e-mail ; trouvé $(jq -c '.author // null' "$pj" | cut -c1-80)"
@@ -74,14 +75,14 @@ gaps_manifest() {
     jq -e '.owner.name == "Soon"' "$mj" >/dev/null || echo "[manifeste] marketplace.json : owner.name n'est pas Soon"
     jq -e '.plugins | length == 1' "$mj" >/dev/null || echo "[manifeste] marketplace.json : une seule entrée attendue"
     jq -e '.plugins[0].source == "./"' "$mj" >/dev/null || echo "[manifeste] marketplace.json : source de l'entrée autre que « ./ »"
-    jq -e '.plugins[0] | has("version") | not' "$mj" >/dev/null || echo "[manifeste] marketplace.json : l'entrée répète la version, que seul plugin.json porte"
+    jq -e '.plugins[0] | has("version") | not' "$mj" >/dev/null || echo "[manifeste] marketplace.json : l'entrée porte une version : aucune n'est écrite, la version est le commit de main"
     jq -e --arg n "$name" '.plugins[0].name == $n' "$mj" >/dev/null || echo "[manifeste] marketplace.json : le nom de l'entrée n'est pas « $name »"
   fi
 }
 
 # M5 root files, M7 layout.
 gaps_root() {
-  local d=$1 files=$2 version entry
+  local d=$1 files=$2 first entry
   if adopted "$d"; then
     [[ -n $(find "$d" -maxdepth 1 -type f \( -name 'LICENSE*' -o -name 'COPYING*' \) -size +0 2>/dev/null) ]] \
       || echo "[racine] LICENSE absente : la licence du plugin d'origine est gardée telle quelle"
@@ -93,9 +94,13 @@ gaps_root() {
   fi
   [[ -s $d/README.md ]] || echo "[racine] README.md absent"
   ! grep -qE '(À compléter|To be completed)' "$d/README.md" 2>/dev/null || echo "[racine] README.md : une section reste « À compléter »"
-  version=$(jq -r '.version // "" | tostring' "$d/.claude-plugin/plugin.json" 2>/dev/null)
+  # The CHANGELOG opens on a dated entry, one added by each pull request; the numbered entries of
+  # before stay below it.
+  first=$(grep -m 1 '^## ' "$d/CHANGELOG.md" 2>/dev/null | tr -d '\r')
   if [[ ! -f $d/CHANGELOG.md ]]; then echo "[racine] CHANGELOG.md absent"
-  elif ! grep -qF "## [$version]" "$d/CHANGELOG.md"; then echo "[racine] CHANGELOG.md sans entrée pour la version $version de plugin.json"
+  elif [[ -z $first ]]; then echo "[racine] CHANGELOG.md sans entrée : « ## AAAA-MM-JJ » attendu en tête, une entrée par pull request"
+  elif [[ ! $first =~ $DATED_ENTRY ]]; then
+    echo "[racine] CHANGELOG.md : première entrée « ${first:0:60} » non datée — « ## AAAA-MM-JJ » attendu en tête, une entrée par pull request"
   fi
   [[ -f $d/.gitignore ]] || echo "[racine] .gitignore absent"
   [[ ! -e $d/CLAUDE.md ]] || echo "[racine] CLAUDE.md à la racine : un plugin ne le charge pas"

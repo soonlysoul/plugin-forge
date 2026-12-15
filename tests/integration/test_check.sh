@@ -37,17 +37,38 @@ export -f edit
 
 gap "nom hors plugin-<domaine>" "[manifeste] nom" "edit $pj '.name = \"essai\"'"
 gap "nom qui se lit comme un plugin d'Anthropic" "[manifeste] nom" "edit $pj '.name = \"plugin-claude\"'"
-gap "version hors SemVer" "[manifeste] version" "edit $pj '.version = \"1.0\"'"
+# No version (M3): the version of a plugin is the commit of main — a version field is a gap,
+# whatever its value, SemVer or not.
+gap "champ version dans plugin.json" "[manifeste] version « 0.1.0 »" "edit $pj '.version = \"0.1.0\"'"
+has "… l'écart dit que la version est le commit de main" "$OUT" "la version est le commit de main"
+gap "champ version hors SemVer, écart lui aussi" "[manifeste] version « 1.0 »" "edit $pj '.version = \"1.0\"'"
 gap "description absente" "[manifeste] description" "edit $pj 'del(.description)'"
 gap "auteur avec e-mail" "[manifeste] author" "edit $pj '.author.email = \"a@b.fr\"'"
 gap "licence autre que MIT" "[manifeste] license" "edit $pj '.license = \"GPL-3.0\"'"
 gap "repository hors du dépôt dédié" "[manifeste] repository" "edit $pj '.repository = \"https://github.com/autre/x\"'"
 gap "marketplace locale absente" "[manifeste] .claude-plugin/marketplace.json" "rm $mj"
-gap "entrée de marketplace qui répète la version" "[manifeste] marketplace.json" "edit $mj '.plugins[0].version = \"0.1.0\"'"
+gap "entrée de marketplace qui porte une version" "[manifeste] marketplace.json : l'entrée porte une version" "edit $mj '.plugins[0].version = \"0.1.0\"'"
+has "… l'écart dit que la version est le commit de main" "$OUT" "la version est le commit de main"
 gap "source de l'entrée autre que ./" "[manifeste] marketplace.json" "edit $mj '.plugins[0].source = \"./plugin\"'"
 gap "LICENSE absente" "[racine] LICENSE" "rm LICENSE"
 gap "README absent" "[racine] README.md" "rm README.md"
-gap "CHANGELOG sans la version" "[racine] CHANGELOG.md" "edit $pj '.version = \"0.2.0\"'"
+# The CHANGELOG (M5): its first entry is dated, « ## AAAA-MM-JJ », one added by each pull request;
+# the numbered entries of before stay below it.
+gap "CHANGELOG absent" "[racine] CHANGELOG.md absent" "rm CHANGELOG.md"
+gap "CHANGELOG sans entrée" "[racine] CHANGELOG.md sans entrée" "printf '# Journal des modifications\\n' > CHANGELOG.md"
+gap "CHANGELOG dont la première entrée est numérotée" "[racine] CHANGELOG.md : première entrée « ## [0.2.0] — 2026-12-07 » non datée" \
+  "printf '# Journal\\n\\n## [0.2.0] — 2026-12-07\\n\\n- Rien.\\n\\n## 2026-12-06\\n\\n- Charpente.\\n' > CHANGELOG.md"
+has "… l'écart dit la forme attendue" "$OUT" "« ## AAAA-MM-JJ » attendu"
+gap "CHANGELOG dont la première entrée n'est pas publiée" "[racine] CHANGELOG.md : première entrée « ## [Non publié] » non datée" \
+  "sed -i 's/^## 2026-12-07\$/## [Non publié]/' CHANGELOG.md"
+gap "CHANGELOG dont la première entrée a une date hors forme" "[racine] CHANGELOG.md : première entrée « ## 07/12/2026 » non datée" \
+  "sed -i 's|^## 2026-12-07\$|## 07/12/2026|' CHANGELOG.md"
+gap "CHANGELOG dont la première entrée a un mois impossible" "[racine] CHANGELOG.md : première entrée « ## 2026-13-07 » non datée" \
+  "sed -i 's/^## 2026-12-07\$/## 2026-13-07/' CHANGELOG.md"
+copy=$TMP/copie/plugin-essai
+rm -rf "$TMP/copie"; mkdir -p "$TMP/copie"; cp -r "$base" "$copy"
+printf '\n## [0.1.0] — 2026-12-01\n\n### Ajouté\n\n- Première version numérotée.\n' >>"$copy/CHANGELOG.md"
+ok "CHANGELOG : entrée datée en tête, entrée numérotée d'avant en dessous — aucun écart" forge check "$copy"
 gap ".gitignore absent" "[racine] .gitignore" "rm .gitignore"
 gap "CLAUDE.md à la racine" "[racine] CLAUDE.md" "echo x > CLAUDE.md"
 gap "dossier hors modèle" "[arborescence] build" "mkdir build && echo x > build/copie.txt"

@@ -72,11 +72,16 @@ audit_git() {
   echo
 }
 
-# audit_validation <dir>: the verdict of the strict validation, in one line.
+# audit_validation <dir>: the verdict of the strict validation, in one line — validate_strict of
+# tests/lib.sh, the suite's own: the one warning of a missing version is tolerated (M17). The
+# helpers are read in a subshell, which keeps the session environment they clear from the tool.
 audit_validation() {
   local out
   command -v claude >/dev/null 2>&1 || { echo "non lancée — claude introuvable"; return; }
-  if out=$(claude plugin validate "$1" --strict 2>&1); then echo "verte (Claude Code $(claude_version))"
+  # shellcheck source=/dev/null
+  if out=$(. "$FORGE_ROOT/tests/lib.sh" && validate_strict "$1" 2>&1); then
+    if [[ $out == *$'\n'"toléré : "* ]]; then echo "verte, au seul avertissement « No version specified » près (Claude Code $(claude_version))"
+    else echo "verte (Claude Code $(claude_version))"; fi
   else echo "rouge (Claude Code $(claude_version)) — $(one_line "$(grep -E '^[[:space:]]*(>|❯|✘|×)' <<<"$out" | head -n 1)" | cut -c1-200)"; fi
 }
 

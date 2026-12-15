@@ -248,14 +248,20 @@ for id in hook-async-rewake-field hook-async-rewake-timeout hook-async-rewake-se
 done
 # The model names no other plugin where a sighting is attributed: « vu sur ce poste ».
 has "M26 dit d'où vient ce qui a été vu, sans nommer un autre plugin" "$source" "vu sur ce poste"
-# The catalogue soon (M23, M27): it changes only in a publication or a catalogue work, each opened by
-# its command after Soon's approval; the rule of the catalogue says where the work happens, where its
-# memory lives, the form of an entry, how a plugin leaves the catalogue, and what stays Soon's. What
-# strict validation accepts is a verified fact; what a machine does on update stays to verify.
-says 23 "la marketplace soon change pendant une publication, ouverte par sa commande" '`forge.sh release-open`'
-says 23 "… ou pendant un travail sur le catalogue, ouvert par sa commande" '`forge.sh market-open`'
-says 23 "… chacun après l'accord de Soon" "après l'accord de Soon"
+# The catalogue soon (M23, M27): it changes only in a catalogue work, opened by its command after
+# Soon's approval — the release skill is gone (Soon, 2026-12-14): the merge on main publishes, a
+# plugin enters the catalogue by /plugin-forge:marketplace. The rule of the catalogue says where the
+# work happens, where its memory lives, the form of an entry, how a plugin leaves the catalogue, and
+# what stays Soon's. What strict validation accepts is a verified fact; what a machine does on
+# update stays to verify.
+says 23 "la marketplace soon ne change que pendant un travail sur le catalogue" "ne change que pendant un travail sur le catalogue"
+says 23 "… ouvert par sa commande" '`forge.sh market-open`'
+says 23 "… après l'accord de Soon" "après l'accord de Soon"
 says 23 "renvoi à la règle du catalogue" "(M27)"
+says 23 "la fusion sur main publie" 'la fusion sur `main` publie'
+says 23 "un plugin entre au catalogue par le skill marketplace" "entre au catalogue par \`/plugin-forge:marketplace\`"
+lacks "M23 : plus de publication par le skill release" "$(rule 23)" "release-open"
+lacks "M23 : plus de renvoi au skill release" "$(rule 23)" "/plugin-forge:release"
 says 27 "titre" "### M27. Catalogue soon"
 says 27 "une copie complète du catalogue" "copie complète"
 says 27 "jamais la copie que Claude Code tient à jour" "Claude Code tient à jour"
@@ -273,6 +279,53 @@ says 27 "fusions, archivages et désinstallations restent à Soon" "désinstalla
 says 27 "les gestes de Soon, donnés par market-commands" '`forge.sh market-commands`'
 cites 27 marketplace-github-source marketplace-version-in-plugin-json marketplace-renames marketplace-renames-chain-keys-first \
   marketplace-force-remove-deleted marketplace-force-remove-effect marketplace-renames-effect
+# The version is the commit of main (M3, M4, M5, M17, M27): no version field, a CHANGELOG that
+# opens on a dated entry, a strict validation that tolerates the one warning of a missing version
+# and no other, a catalogue entry without version and no tag expected — Soon's words, 2026-12-14.
+says 3 "pas de champ version" 'ne porte pas de champ `version`'
+says 3 "la version est le commit de main" 'la version d'"'"'un plugin est le commit de `main`'
+says 3 "chaque fusion sur main est une publication" 'chaque fusion sur `main` est une publication'
+says 3 "un champ version est un écart, quelle que soit sa valeur" "quelle que soit sa valeur, est un écart"
+lacks "M3 : plus de version SemVer" "$(rule 3)" "SemVer"
+cites 3 manifest-version-free-string manifest-missing-metadata-warns manifest-version-absent-warns manifest-version-absent-commit
+says 4 "l'entrée sans version : le plugin n'en porte aucune" "le plugin n'en porte aucune"
+cites 4 manifest-version-absent-warns
+says 4 "la validation de la racine avertit pour l'entrée aussi, avertissement toléré" "avertissement toléré (M17)"
+says 5 "la première entrée du CHANGELOG est datée" '`## AAAA-MM-JJ`'
+says 5 "… ajoutée par chaque pull request" "chaque pull request"
+says 5 "les entrées numérotées d'avant restent en dessous" '`## [x.y.z] — date`'
+lacks "M5 : plus d'entrée pour la version de plugin.json" "$(rule 5)" "entrée pour la version"
+says 17 "le seul avertissement toléré" "« No version specified »"
+says 17 "… et lui seul" "et lui seul"
+says 17 "tout autre avertissement, toute erreur reste un échec" "tout autre avertissement, toute erreur reste un échec"
+says 17 "la fonction qui en décide" '`validate_strict`'
+says 17 "… dans le harnais que chaque plugin porte" '`tests/lib.sh`'
+says 17 "… sur le rapport --json du validateur" "rapport \`--json\`"
+cites 17 cli-validate-json-report manifest-missing-metadata-warns manifest-version-absent-warns
+says 27 "une entrée sans version : le plugin n'en porte aucune" "le plugin n'en porte aucune"
+says 27 "aucune étiquette attendue" "Aucune étiquette n'est attendue"
+cites 27 manifest-version-absent-commit
+# A private repository in the catalogue is noted, not a gap (Soon, 2026-12-14): each machine that
+# installs it is connected to GitHub, the git credentials being the machine's own.
+says 27 "un dépôt privé au catalogue est noté, sans être un écart" "sans en faire un écart"
+says 27 "… par market-status" '`forge.sh market-status`'
+says 27 "… chaque poste connecté à GitHub" '`gh auth login` puis `gh auth setup-git`'
+cites 27 marketplace-private-github-credential-helper
+has "M27, source : « dépôt privé au catalogue »" "$(rule 27 | grep '^- Source : ')" "« dépôt privé au catalogue »"
+ok "… une ligne du cadrage" grep -qE "^- dépôt privé au catalogue : " "$PLUGIN_ROOT/docs/memoire/CADRAGE.md"
+lacks "M27 : plus de version de plugin.json qui l'emporte" "$(rule 27)" "qui l'emporte"
+# What M17 names exists: the function, in a harness file every plugin carries, called by the
+# suite and by the audit.
+ok "M17 nomme validate_strict, que tests/lib.sh définit" grep -qE '^validate_strict\(\) \{' "$PLUGIN_ROOT/tests/lib.sh"
+ok "… que tests/run-all.sh appelle" grep -qE 'validate_strict "\$target"' "$PLUGIN_ROOT/tests/run-all.sh"
+ok "… que l'audit appelle" grep -qE 'validate_strict "\$1"' "$PLUGIN_ROOT/scripts/lib/audit.sh"
+has "… tests/lib.sh est copié dans chaque plugin" "$(sed -n '/^HARNESS_FILES=/,/)$/p' "$PLUGIN_ROOT/scripts/lib/scaffold.sh")" "tests/lib.sh"
+for words in "besoin version = commit" "règle version" "validation stricte" "changelog"; do
+  ok "les mots de Soon, « $words », sont au cadrage" grep -qE "^- $words : " "$PLUGIN_ROOT/docs/memoire/CADRAGE.md"
+done
+has "M3, source : « besoin version = commit »" "$(rule 3 | grep '^- Source : ')" "« besoin version = commit »"
+has "M5, source : « changelog »" "$(rule 5 | grep '^- Source : ')" "« changelog »"
+has "M17, source : « validation stricte »" "$(rule 17 | grep '^- Source : ')" "« validation stricte »"
 checked=$(grep -ohE '^# M[0-9]+' "$PLUGIN_ROOT/scripts/lib/check.sh" "$PLUGIN_ROOT/tests/components-form.sh" | tr -d '# ' | sort -u | tr '\n' ' ')
 for n in 24 25 26; do has "un contrôle nomme la règle M$n" " $checked" " M$n "; done
 # The rules these three lean on say it: a hook on SessionStart (M8), the test of a state (M16).

@@ -145,14 +145,25 @@ has "market-open avertit : la copie est sur main" "$OUT" "la copie est sur main"
 has "l'avertissement dit de partir sur une branche" "$OUT" "switch -c"
 ok "market-close la referme" forge market-close "$onmain"
 
-echo "-- une publication en cours n'est pas au catalogue"
+echo "-- le marqueur d'une publication d'avant n'ouvre pas le catalogue"
+# The release skill is gone: its release-open wrote the plugin's name in the marker, which may be
+# left in a copy. Such a marker never opens the catalogue; market-close removes it — closing is
+# always safe —, and market-open asks for it first.
 pub=$TMP/claude-plugins-publication
 cp -r "$copy" "$pub"; printf 'plugin-essai 2026-12-07T09:00:00Z\n' >"$pub/.git/plugin-forge-publication"
-ko "market-open refuse une copie ouverte pour une publication" forge market-open "$pub"
+ko "market-open refuse une copie qui porte le marqueur d'une publication" forge market-open "$pub"
 has "le refus nomme la publication" "$OUT" "plugin-essai"
-ko "market-close refuse de refermer une publication" forge market-close "$pub"
-has "le refus renvoie à release-close" "$OUT" "release-close"
+has "le refus renvoie à market-close" "$OUT" "forge.sh market-close"
+lacks "le refus ne renvoie plus à release-close" "$OUT" "release-close"
 same "le marqueur de la publication reste" "$(cat "$pub/.git/plugin-forge-publication")" "plugin-essai 2026-12-07T09:00:00Z"
+stale=$TMP/claude-plugins-publication-ancienne
+cp -r "$pub" "$stale"
+ok "market-close retire le marqueur d'une publication d'avant" forge market-close "$stale"
+has "market-close nomme la publication dont il retire le marqueur" "$OUT" "plugin-essai"
+[[ ! -e $stale/.git/plugin-forge-publication ]] && pass "marqueur de la publication retiré" || fail "marqueur de la publication retiré"
+has "journal du catalogue : le marqueur retiré" "$(tail -n 1 "$m/JOURNAL.md")" "forge.sh market-close"
+ok "market-close sur la copie déjà nettoyée : sans erreur" forge market-close "$stale"
+has "market-close sur la copie déjà nettoyée : déjà refermé" "$OUT" "déjà refermé"
 
 echo "-- fermeture"
 ko "market-close refuse un dossier qui n'est pas une copie du catalogue" forge market-close "$plain"
@@ -261,15 +272,19 @@ git -C "$author" merge-tree --write-tree main catalogue/motion-description >/dev
 ! git -C "$author" merge-tree --write-tree catalogue/motion-description catalogue/ajout-orphelin >/dev/null \
   && pass "catalogue d'essai : les PR #11 et #12 se gênent" || fail "catalogue d'essai : les PR #11 et #12 se gênent"
 
-# The fake GitHub: the plugin repositories, the owner's public repositories, the PRs.
+# The fake GitHub: the plugin repositories, the owner's public repositories, the PRs. No repository
+# has a tag: none is expected (M27). plugin-sql's plugin.json still carries a version, as a plugin
+# not yet brought to the model (M3); plugin-motion's repository is private, as Soon listed
+# plugin-engineering and plugin-klart on 2026-12-14; plugin-orphelin, not listed, carries a version.
 github=$TMP/github
 fake_gh "$github"
-fake_gh_plugin "$github" soonlysoul/plugin-nixos plugin-nixos 1.0.0 "Gérer NixOS." plugin-nixos--v0.9.0 plugin-nixos--v1.0.0
-fake_gh_plugin "$github" soonlysoul/plugin-sql plugin-sql 0.3.0 "Relit les migrations SQL avant qu’elles tournent." plugin-sql--v0.2.0 plugin-sql--v0.3.0
-fake_gh_plugin "$github" soonlysoul/plugin-motion plugin-motion 0.2.0 "Vidéos Remotion." plugin-motion--v0.1.0
-fake_gh_plugin "$github" soonlysoul/plugin-orphelin plugin-orphelin 0.1.0 "Un plugin public." plugin-orphelin--v0.1.0
-fake_gh_plugin "$github" soonlysoul/plugin-ancien plugin-ancien 1.2.0 "Retiré." plugin-ancien--v1.2.0
-jq -n '[("claude-plugins", "plugin-nixos", "plugin-sql", "plugin-motion", "plugin-orphelin", "plugin-ancien", "dotfiles") | {name: .}]' >"$github/repos.json"
+fake_gh_plugin "$github" soonlysoul/plugin-nixos plugin-nixos "Gérer NixOS."
+fake_gh_plugin "$github" soonlysoul/plugin-sql plugin-sql "Relit les migrations SQL avant qu’elles tournent." 0.3.0
+fake_gh_plugin "$github" soonlysoul/plugin-motion plugin-motion "Vidéos Remotion."
+jq '.private = true' "$github/api/repos/soonlysoul/plugin-motion.json" >"$github/repo.tmp" && mv "$github/repo.tmp" "$github/api/repos/soonlysoul/plugin-motion.json"
+fake_gh_plugin "$github" soonlysoul/plugin-orphelin plugin-orphelin "Un plugin public." 0.1.0
+fake_gh_plugin "$github" soonlysoul/plugin-ancien plugin-ancien "Retiré."
+jq -n '[("claude-plugins", "plugin-nixos", "plugin-sql", "plugin-orphelin", "plugin-ancien", "dotfiles") | {name: .}]' >"$github/repos.json"
 jq -n '[{number: 12, title: "Ajoute plugin-orphelin", headRefName: "catalogue/ajout-orphelin"},
   {number: 11, title: "Description de plugin-motion", headRefName: "catalogue/motion-description"},
   {number: 10, title: "Désinstallation sans portée", headRefName: "catalogue/vieille"}]' >"$github/pr-open.json"
@@ -289,11 +304,16 @@ lacks "GitHub lu en JSON brut : sans --jq" "$(cat "$github/calls.log")" "--jq"
 lacks "GitHub lu en JSON brut : sans --template" "$(cat "$github/calls.log")" "--template"
 has "les PR ouvertes viennent du catalogue" "$(cat "$github/calls.log")" "gh pr list --repo soonlysoul/claude-plugins --state open"
 lacks "le dépôt du catalogue n'est pas lu comme un plugin" "$(cat "$github/calls.log")" "repos/soonlysoul/claude-plugins/contents"
-# The entries against their plugin.json and their tags.
-has "entrée à jour : nom, description, étiquette, dépôt public" "$report" "ok : plugin-nixos 1.0.0"
+# The entries against their plugin.json: no version on either side, no tag expected (M3, M27).
+has "entrée à jour : nom et description, sans version ni étiquette" "$report" "ok : plugin-nixos — nom et description à jour, sans version"
 has "dérive de description" "$report" "ÉCART : plugin-sql — description à aligner sur son plugin.json : « Relit les migrations SQL avant qu’elles tournent. »"
-has "version de l'entrée qui diffère du plugin.json" "$report" "ÉCART : plugin-sql — l'entrée porte la version 0.2.0, son plugin.json 0.3.0"
-has "étiquette manquante" "$report" "ÉCART : plugin-motion — étiquette plugin-motion--v0.2.0 absente de soonlysoul/plugin-motion"
+has "entrée qui porte une version" "$report" "ÉCART : plugin-sql — l'entrée porte la version 0.2.0 : retirer version de l'entrée, la version est le commit de main (M27)"
+has "plugin.json qui porte encore une version" "$report" "ÉCART : plugin-sql — son plugin.json porte encore la version 0.3.0 : la version est le commit de main, retirer le champ (M3)"
+has "dépôt privé : une note, chaque poste connecté à GitHub" "$report" "note : plugin-motion — dépôt soonlysoul/plugin-motion privé : chaque poste qui l'installe doit être connecté à GitHub (gh auth login, gh auth setup-git)"
+has "dépôt privé, entrée à jour : ok" "$report" "ok : plugin-motion — nom et description à jour, sans version"
+lacks "dépôt privé : pas un écart" "$(grep '^ÉCART' <<<"$report")" "plugin-motion"
+lacks "aucune étiquette attendue" "$report" "étiquette"
+lacks "aucune étiquette lue sur GitHub" "$(cat "$github/calls.log")" "/tags"
 lacks "plugin-nixos : aucun écart" "$(grep '^ÉCART' <<<"$report")" "plugin-nixos"
 # The open PRs, against main and against each other.
 has "PR qui se fusionne dans main" "$report" "ok : PR #11 Description de plugin-motion (catalogue/motion-description) — se fusionne dans main"
@@ -302,7 +322,7 @@ has "deux PR qui se gênent" "$report" "ÉCART : les PR #11 et #12 se gênent : 
 lacks "PR #10 et #11 ne se gênent pas" "$report" "#10 et #11"
 lacks "PR #10 et #12 ne se gênent pas" "$report" "#10 et #12"
 # The owner's public repositories that carry a plugin.
-has "plugin public hors du catalogue" "$report" "ÉCART : plugin public hors du catalogue : soonlysoul/plugin-orphelin (plugin-orphelin 0.1.0) — nommé par la PR ouverte #12"
+has "plugin public hors du catalogue, sans version" "$report" "ÉCART : plugin public hors du catalogue : soonlysoul/plugin-orphelin (plugin-orphelin) — nommé par la PR ouverte #12"
 lacks "un nom renvoyé par renames n'est pas hors du catalogue" "$(grep '^ÉCART' <<<"$report")" "soonlysoul/plugin-ancien"
 has "un nom renvoyé par renames est dit" "$report" "ok : soonlysoul/plugin-ancien — plugin-ancien, retiré du catalogue (renames)"
 lacks "un dépôt sans plugin.json n'est pas un plugin" "$report" "dotfiles"
@@ -342,19 +362,23 @@ git -C "$clean_author" add -A; git -C "$clean_author" commit -q -m "catalogue"
 git -C "$clean_author" push -q "$clean" main
 git clone -q "$clean" "$clean_copy"
 fake_gh "$clean_gh"
-fake_gh_plugin "$clean_gh" soonlysoul/plugin-nixos plugin-nixos 1.0.0 "Gérer NixOS." plugin-nixos--v1.0.0
-jq -n '[{name: "claude-plugins"}, {name: "plugin-nixos"}]' >"$clean_gh/repos.json"
+# Its one plugin: no version, no tag, a private repository — a note, never a gap.
+fake_gh_plugin "$clean_gh" soonlysoul/plugin-nixos plugin-nixos "Gérer NixOS."
+jq '.private = true' "$clean_gh/api/repos/soonlysoul/plugin-nixos.json" >"$clean_gh/repo.tmp" && mv "$clean_gh/repo.tmp" "$clean_gh/api/repos/soonlysoul/plugin-nixos.json"
+jq -n '[{name: "claude-plugins"}]' >"$clean_gh/repos.json"
 echo '[]' >"$clean_gh/pr-open.json"; echo '[]' >"$clean_gh/pr-merged.json"
 OUT=$(forge market-status "$clean_copy" 2>&1); rc=$?
 same "catalogue en ordre : sortie 0" "$rc" "0"
 has "catalogue en ordre : le bilan le dit" "$(tail -n 1 <<<"$OUT")" "catalogue soon en ordre : aucun écart"
 has "catalogue en ordre : aucune PR ouverte" "$OUT" "aucune PR ouverte"
-mv "$clean_gh/api/repos/soonlysoul/plugin-nixos/tags.json" "$clean_gh/api/repos/soonlysoul/plugin-nixos/tags.err"
-echo "gh: Server Error (HTTP 502)" >"$clean_gh/api/repos/soonlysoul/plugin-nixos/tags.err"
+has "catalogue en ordre : une entrée sans version ni étiquette est à jour" "$OUT" "ok : plugin-nixos — nom et description à jour, sans version"
+has "catalogue en ordre : le dépôt privé est une note" "$OUT" "note : plugin-nixos — dépôt soonlysoul/plugin-nixos privé"
+mv "$clean_gh/api/repos/soonlysoul/plugin-nixos.json" "$clean_gh/api/repos/soonlysoul/plugin-nixos.err"
+echo "gh: Server Error (HTTP 502)" >"$clean_gh/api/repos/soonlysoul/plugin-nixos.err"
 rm "$clean_gh/pr-merged.json"
 OUT=$(forge market-status "$clean_copy" 2>&1); rc=$?
 same "une lecture de GitHub qui échoue : sortie 1, sans plantage" "$rc" "1"
-has "étiquettes non vérifiées, avec la raison" "$OUT" "non vérifié : plugin-nixos — étiquettes de soonlysoul/plugin-nixos : gh: Server Error (HTTP 502)"
+has "dépôt non lu : non vérifié, avec la raison" "$OUT" "non vérifié : plugin-nixos — dépôt soonlysoul/plugin-nixos : gh: Server Error (HTTP 502)"
 has "PR fusionnées non vérifiées" "$OUT" "non vérifié : PR fusionnées du catalogue"
 lacks "une lecture manquée n'est pas un écart" "$OUT" "ÉCART"
 has "bilan : non vérifiés comptés" "$(tail -n 1 <<<"$OUT")" "catalogue soon : 0 écart(s), 2 non vérifié(s)"
@@ -379,23 +403,23 @@ files() { sha256sum "$add_mj" "$add_readme"; }
 entry_of() { jq -c --arg n "$1" '.plugins[] | select(.name == $n)' "$add_mj"; }
 add_gh=$TMP/github-ajout
 fake_gh "$add_gh"
-fake_gh_plugin "$add_gh" soonlysoul/plugin-nixos plugin-nixos 1.0.0 "Gérer NixOS." plugin-nixos--v1.0.0
-fake_gh_plugin "$add_gh" soonlysoul/plugin-sql plugin-sql 0.3.0 "Relit les migrations SQL avant qu’elles tournent." plugin-sql--v0.3.0
-fake_gh_plugin "$add_gh" soonlysoul/plugin-motion plugin-motion 0.2.0 "Vidéos Remotion." plugin-motion--v0.2.0
-fake_gh_plugin "$add_gh" soonlysoul/plugin-orphelin plugin-orphelin 0.1.0 "Un plugin public." plugin-orphelin--v0.1.0
-fake_gh_plugin "$add_gh" soonlysoul/plugin-neuf plugin-neuf 0.1.0 "Un plugin neuf | sans étiquette."
+fake_gh_plugin "$add_gh" soonlysoul/plugin-nixos plugin-nixos "Gérer NixOS."
+fake_gh_plugin "$add_gh" soonlysoul/plugin-sql plugin-sql "Relit les migrations SQL avant qu’elles tournent."
+fake_gh_plugin "$add_gh" soonlysoul/plugin-motion plugin-motion "Vidéos Remotion."
+fake_gh_plugin "$add_gh" soonlysoul/plugin-orphelin plugin-orphelin "Un plugin public."
+fake_gh_plugin "$add_gh" soonlysoul/plugin-neuf plugin-neuf "Un plugin neuf | encore versionné." 0.1.0
 # A repository whose plugin.json carries another name, as soonlysoul/plugin-claude does for
 # plugin-forge until Soon renames it; a name outside the model; a private and an archived
 # repository; a repository without plugin.json; a plugin.json GitHub fails to serve.
-fake_gh_plugin "$add_gh" soonlysoul/plugin-claude plugin-forge 0.1.0 "Cadrer et publier des plugins." plugin-forge--v0.1.0
-fake_gh_plugin "$add_gh" soonlysoul/outil-notes outil-notes 0.1.0 "Hors modèle." outil-notes--v0.1.0
-fake_gh_plugin "$add_gh" soonlysoul/plugin-prive plugin-prive 0.1.0 "Privé." plugin-prive--v0.1.0
-fake_gh_plugin "$add_gh" soonlysoul/plugin-archive plugin-archive 0.1.0 "Archivé." plugin-archive--v0.1.0
+fake_gh_plugin "$add_gh" soonlysoul/plugin-claude plugin-forge "Cadrer et publier des plugins."
+fake_gh_plugin "$add_gh" soonlysoul/outil-notes outil-notes "Hors modèle."
+fake_gh_plugin "$add_gh" soonlysoul/plugin-prive plugin-prive "Privé."
+fake_gh_plugin "$add_gh" soonlysoul/plugin-archive plugin-archive "Archivé."
 repo_edit() { jq "$2" "$add_gh/api/repos/$1.json" >"$add_gh/repo.tmp" && mv "$add_gh/repo.tmp" "$add_gh/api/repos/$1.json"; }
 repo_edit soonlysoul/plugin-prive '.private = true'
 repo_edit soonlysoul/plugin-archive '.archived = true'
 jq -n '{full_name: "soonlysoul/dotfiles", private: false, archived: false, default_branch: "main"}' >"$add_gh/api/repos/soonlysoul/dotfiles.json"
-fake_gh_plugin "$add_gh" soonlysoul/plugin-panne plugin-panne 0.1.0 "En panne." plugin-panne--v0.1.0
+fake_gh_plugin "$add_gh" soonlysoul/plugin-panne plugin-panne "En panne."
 # unserved <owner/repo>: its plugin.json fails on GitHub's side, HTTP 502.
 unserved() {
   local f=$add_gh/api/repos/$1/contents/.claude-plugin/plugin.json
@@ -414,9 +438,10 @@ same "market-sync refusé sur une copie fermée : sortie 2" "$rc" "2"
 has "le refus de market-sync renvoie à market-open" "$OUT" "forge.sh market-open"
 same "copie fermée : marketplace.json et README inchangés" "$(files)" "$before"
 lacks "copie fermée : GitHub n'est pas lu" "$(cat "$add_gh/calls.log" 2>/dev/null)" "repos/"
-ko "market-add refusé sur une copie ouverte pour une publication" forge market-add "$pub" soonlysoul/plugin-orphelin
+ko "market-add refusé sur une copie qui porte le marqueur d'une publication" forge market-add "$pub" soonlysoul/plugin-orphelin
 has "le refus nomme la publication" "$OUT" "plugin-essai"
-ko "market-sync refusé sur une copie ouverte pour une publication" forge market-sync "$pub"
+has "le refus de market-add renvoie à market-close, plus à release-close" "$OUT" "forge.sh market-close le retire"
+ko "market-sync refusé sur une copie qui porte le marqueur d'une publication" forge market-sync "$pub"
 ko "market-add refuse un dossier qui n'est pas une copie du catalogue" forge market-add "$plain" soonlysoul/plugin-orphelin
 
 echo "-- ajout d'un plugin : sous l'accord du plan de catalogue"
@@ -441,7 +466,8 @@ has "market-add dit l'entrée écrite" "$added" "marketplace.json : entrée plug
 has "market-add dit la ligne du tableau" "$added" "README : ligne ajoutée au tableau"
 has "market-add dit la ligne d'installation" "$added" "README : ligne d'installation ajoutée"
 has "market-add dit que rien n'est commité" "$added" "rien n'est commité"
-lacks "étiquette de la version présente : aucun avertissement" "$added" "à poser avant de fusionner"
+lacks "plugin.json sans version : aucun avertissement" "$added" "attention"
+lacks "plugin.json sans version : aucune étiquette attendue" "$added" "étiquette"
 has "journal du catalogue : l'ajout" "$(tail -n 1 "$m/JOURNAL.md")" "forge.sh market-add soonlysoul/plugin-orphelin"
 same "market-add ne commite rien" "$(git -C "$add_copy" rev-list --count HEAD)" "$add_commits"
 if command -v claude >/dev/null 2>&1; then ok "le catalogue d'essai reste valide après l'ajout" claude plugin validate "$add_copy" --strict
@@ -450,13 +476,25 @@ state=$(files)
 ok "market-add deux fois : sans erreur" forge market-add "$add_copy" soonlysoul/plugin-orphelin
 has "market-add deux fois : entrée déjà à jour" "$OUT" "déjà à jour"
 same "market-add deux fois : rien ne change" "$(files)" "$state"
-# The tag of the version is Soon's and may come after: a warning, not a refusal.
-ok "market-add sans l'étiquette de la version : l'entrée s'écrit quand même" forge market-add "$add_copy" soonlysoul/plugin-neuf
-has "l'étiquette manquante est à poser avant de fusionner la PR du catalogue" "$OUT" \
-  "étiquette plugin-neuf--v0.1.0 absente de soonlysoul/plugin-neuf — à poser avant de fusionner la PR du catalogue : claude plugin tag"
-same "entrée de plugin-neuf" "$(entry_of plugin-neuf)" '{"name":"plugin-neuf","source":{"source":"github","repo":"soonlysoul/plugin-neuf"},"description":"Un plugin neuf | sans étiquette."}'
+# A plugin.json that still carries a version: the version is removed in the plugin's own repository
+# (M3), which may come after — a warning, not a refusal; the entry carries no version either way.
+ok "market-add d'un plugin.json qui porte encore une version : l'entrée s'écrit quand même" forge market-add "$add_copy" soonlysoul/plugin-neuf
+has "la version du plugin.json est à retirer, par /plugin-forge:change" "$OUT" \
+  "attention : plugin.json de soonlysoul/plugin-neuf porte encore la version 0.1.0 : la version est le commit de main, retirer le champ (M3) par /plugin-forge:change"
+lacks "plugin.json qui porte une version : aucune étiquette attendue" "$OUT" "étiquette"
+same "entrée de plugin-neuf, sans version" "$(entry_of plugin-neuf)" '{"name":"plugin-neuf","source":{"source":"github","repo":"soonlysoul/plugin-neuf"},"description":"Un plugin neuf | encore versionné."}'
 has "README : la barre d'une description est échappée dans le tableau" "$(cat "$add_readme")" \
-  '| `plugin-neuf` | Un plugin neuf \| sans étiquette. | [soonlysoul/plugin-neuf](https://github.com/soonlysoul/plugin-neuf) |'
+  '| `plugin-neuf` | Un plugin neuf \| encore versionné. | [soonlysoul/plugin-neuf](https://github.com/soonlysoul/plugin-neuf) |'
+# A private repository is listed, with a note: every device that installs it must be connected to
+# GitHub (Soon's choice of 2026-12-14). The copy is put back after: the cases below count entries.
+kept=$TMP/ajout-avant-prive
+mkdir -p "$kept"; cp "$add_mj" "$add_readme" "$kept/"
+ok "dépôt privé : l'entrée s'écrit" forge market-add "$add_copy" soonlysoul/plugin-prive
+has "dépôt privé : une note, chaque poste connecté à GitHub" "$OUT" \
+  "note : dépôt soonlysoul/plugin-prive privé : chaque poste qui l'installe doit être connecté à GitHub (gh auth login, gh auth setup-git)"
+same "entrée de plugin-prive" "$(entry_of plugin-prive)" '{"name":"plugin-prive","source":{"source":"github","repo":"soonlysoul/plugin-prive"},"description":"Privé."}'
+same "dépôt privé : une ligne du tableau et une ligne d'installation" "$(grep -c 'plugin-prive' "$add_readme")" "2"
+cp "$kept/marketplace.json" "$add_mj"; cp "$kept/README.md" "$add_readme"
 
 echo "-- ajout d'un plugin : refus"
 state=$(files)
@@ -465,8 +503,6 @@ same "nom qui diffère du dépôt : refusé, sortie 2" "$rc" "2"
 has "le refus nomme le plugin.json" "$OUT" "« plugin-forge »"
 has "le refus nomme le dépôt" "$OUT" "« plugin-claude »"
 has "le refus dit que le dépôt est à renommer par Soon" "$OUT" "renommer le dépôt"
-ko "dépôt privé : refusé" forge market-add "$add_copy" soonlysoul/plugin-prive
-has "le refus dit privé" "$OUT" "privé"
 ko "dépôt archivé : refusé" forge market-add "$add_copy" soonlysoul/plugin-archive
 has "le refus dit archivé" "$OUT" "archivé"
 ko "dépôt sans plugin.json : refusé" forge market-add "$add_copy" soonlysoul/dotfiles
@@ -484,7 +520,7 @@ same "refus : marketplace.json et README inchangés" "$(files)" "$state"
 echo "-- alignement des descriptions : market-sync"
 # Two drifts: plugin-sql's entry and row lag behind its plugin.json since the start; plugin-motion's
 # plugin.json changes now.
-fake_gh_plugin "$add_gh" soonlysoul/plugin-motion plugin-motion 0.2.0 "Vidéos Remotion, storyboard d’abord." plugin-motion--v0.2.0
+fake_gh_plugin "$add_gh" soonlysoul/plugin-motion plugin-motion "Vidéos Remotion, storyboard d’abord."
 OUT=$(forge market-sync "$add_copy" 2>&1); rc=$?
 synced=$OUT
 same "market-sync : sortie 0 quand tout est lu" "$rc" "0"
@@ -515,10 +551,10 @@ echo "-- alignement des descriptions : écart de nom et lecture manquée"
 # plugin-nixos's plugin.json now carries another name; plugin-orphelin's plugin.json fails on
 # GitHub; plugin-motion drifts again; an entry pinned to a ref drifts too, and an entry whose source
 # is a folder of the catalogue is not GitHub's.
-fake_gh_plugin "$add_gh" soonlysoul/plugin-nixos plugin-nix 1.0.0 "Gérer NixOS autrement." plugin-nix--v1.0.0
+fake_gh_plugin "$add_gh" soonlysoul/plugin-nixos plugin-nix "Gérer NixOS autrement."
 unserved soonlysoul/plugin-orphelin
-fake_gh_plugin "$add_gh" soonlysoul/plugin-motion plugin-motion 0.2.0 "Vidéos Remotion, en trois actes." plugin-motion--v0.2.0
-fake_gh_plugin "$add_gh" soonlysoul/plugin-epingle plugin-epingle 0.2.0 "Épinglé, nouvelle description." plugin-epingle--v0.2.0
+fake_gh_plugin "$add_gh" soonlysoul/plugin-motion plugin-motion "Vidéos Remotion, en trois actes."
+fake_gh_plugin "$add_gh" soonlysoul/plugin-epingle plugin-epingle "Épinglé, nouvelle description."
 jq '.plugins += [{name: "plugin-epingle", source: {source: "github", repo: "soonlysoul/plugin-epingle", ref: "plugin-epingle--v0.1.0"}, description: "Épinglé."},
   {name: "plugin-local", source: "./plugins/plugin-local", description: "Un plugin du catalogue même."}]' "$add_mj" >"$TMP/mj.tmp" && mv "$TMP/mj.tmp" "$add_mj"
 OUT=$(forge market-sync "$add_copy" 2>&1); rc=$?
@@ -597,10 +633,10 @@ migration() { sed -n '/^## Depuis flutter-forge$/,$p' "$1"; }
 # line_after <file> <exact line>: the line that follows the first line equal to the text.
 line_after() { awk -v t="$2" 'found { print; exit } $0 == t { found = 1 }' "$1"; }
 fake_gh "$blk_gh"
-fake_gh_plugin "$blk_gh" soonlysoul/plugin-nixos plugin-nixos 1.0.0 "Gérer NixOS." plugin-nixos--v1.0.0
-fake_gh_plugin "$blk_gh" soonlysoul/plugin-flutter plugin-flutter 0.4.0 "Applications Flutter." plugin-flutter--v0.4.0
-fake_gh_plugin "$blk_gh" soonlysoul/plugin-sql plugin-sql 0.3.0 "Relit les migrations SQL." plugin-sql--v0.3.0
-fake_gh_plugin "$blk_gh" soonlysoul/plugin-video plugin-video 0.1.0 "Vidéos, du storyboard au rendu." plugin-video--v0.1.0
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-nixos plugin-nixos "Gérer NixOS."
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-flutter plugin-flutter "Applications Flutter."
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-sql plugin-sql "Relit les migrations SQL."
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-video plugin-video "Vidéos, du storyboard au rendu."
 forge plan-add "$home" "Bloc d'installation" "les lignes d'installation vont au bloc d'installation du README" ".claude-plugin/marketplace.json, README.md" \
   "forge.sh market-status" "claude plugin validate . --strict" "feat(catalogue): plugin-sql et plugin-video" >/dev/null
 approve
@@ -621,7 +657,7 @@ has "market-add dit la ligne d'installation ajoutée" "$OUT" "README : ligne d'i
 lacks "rien hors du bloc : rien à relire" "$OUT" "à relire : README"
 # A description that changed: the row of the table is rewritten, the migration's row of the same
 # name stays.
-fake_gh_plugin "$blk_gh" soonlysoul/plugin-flutter plugin-flutter 0.4.0 "Applications Flutter, du widget au store." plugin-flutter--v0.4.0
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-flutter plugin-flutter "Applications Flutter, du widget au store."
 ok "market-add met à jour plugin-flutter" forge market-add "$blk_copy" soonlysoul/plugin-flutter
 has "market-add dit la ligne du tableau mise à jour" "$OUT" "README : ligne du tableau mise à jour"
 has "tableau : la ligne de plugin-flutter suit son plugin.json" "$(cat "$blk_readme")" \
@@ -657,7 +693,7 @@ jq '.plugins += [{name: "plugin-video", source: {source: "github", repo: "soonly
   "$blk_author/.claude-plugin/marketplace.json" >"$blk_author/mj.tmp" && mv "$blk_author/mj.tmp" "$blk_author/.claude-plugin/marketplace.json"
 git -C "$blk_author" commit -q -am "plugin-video"
 git -C "$blk_author" push -q "$blk_origin" main
-fake_gh_plugin "$blk_gh" soonlysoul/plugin-flutter plugin-flutter 0.4.0 "Applications Flutter." plugin-flutter--v0.4.0
+fake_gh_plugin "$blk_gh" soonlysoul/plugin-flutter plugin-flutter "Applications Flutter."
 jq -n '[("claude-plugins", "plugin-nixos", "plugin-flutter", "plugin-video") | {name: .}]' >"$blk_gh/repos.json"
 echo '[]' >"$blk_gh/pr-open.json"; echo '[]' >"$blk_gh/pr-merged.json"
 blk_status=$TMP/copie-bloc-etat
@@ -675,6 +711,22 @@ lacks "la ligne de la migration ne se compare pas au tableau" "$OUT" "plugin-vid
 lacks "plugin-flutter, dans le bloc et dans la migration : aucun écart" "$(grep '^ÉCART' <<<"$OUT")" "plugin-flutter"
 same "deux écarts, pas plus" "$(grep -c '^ÉCART : ' <<<"$OUT")" "2"
 same "market-status n'écrit rien sur GitHub" "$(grep -c '^ÉCRITURE' "$blk_gh/calls.log")" "0"
+
+echo "-- les PR ouvertes qui nomment un plugin"
+# prs_naming, called on its own: a PR names a plugin by its title or its branch, as a whole word —
+# what market-status says of a public plugin not listed. Cases kept from test_release.sh, gone with
+# release-check, which read the same function.
+naming() { FORGE_ROOT=$PLUGIN_ROOT bash -c '. "$FORGE_ROOT/scripts/lib/common.sh"; . "$FORGE_ROOT/scripts/lib/market.sh"; prs_naming "$1" "$2"' _ "$1" "$2"; }
+prs=$(jq -nc '[{number: 4, title: "Ajoute plugin-essai", headRefName: "publication/plugin-essai"},
+  {number: 5, title: "Ajoute plugin-essai-2", headRefName: "publication/autre"},
+  {number: 6, title: "Descriptions", headRefName: "catalogue/plugin-essai"},
+  {number: 7, title: "Retire plugin-nixos", headRefName: "catalogue/retrait"}]')
+OUT=$(naming "$prs" plugin-essai 2>&1)
+has "PR qui nomme le plugin dans son titre" "$OUT" "#4 Ajoute plugin-essai"
+has "PR qui nomme le plugin dans sa branche" "$OUT" "#6 Descriptions"
+lacks "un nom plus long n'est pas le plugin" "$OUT" "#5"
+lacks "une PR qui ne le nomme pas n'est pas citée" "$OUT" "#7"
+same "aucune PR ne nomme un plugin absent" "$(naming "$prs" plugin-absent 2>&1)" ""
 
 echo "-- retrait d'un plugin : le contrôle des chaînes de renames"
 # market_renames_errors, called on its own: each key of renames whose chain does not resolve the
@@ -784,7 +836,7 @@ before=$(rm_files)
 OUT=$(forge market-remove "$rm_copy" plugin-flutter 2>&1); rc=$?
 same "market-remove refusé sur une copie fermée : sortie 2" "$rc" "2"
 has "le refus renvoie à market-open" "$OUT" "forge.sh market-open"
-ko "market-remove refusé sur une copie ouverte pour une publication" forge market-remove "$pub" plugin-nixos
+ko "market-remove refusé sur une copie qui porte le marqueur d'une publication" forge market-remove "$pub" plugin-nixos
 has "le refus nomme la publication" "$OUT" "plugin-essai"
 ko "market-remove refuse un dossier qui n'est pas une copie du catalogue" forge market-remove "$plain" plugin-flutter
 same "copie fermée : marketplace.json et README inchangés" "$(rm_files)" "$before"

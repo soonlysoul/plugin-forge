@@ -18,13 +18,18 @@
 # its turn, the first step after the approval going to a subagent as usual; forge.sh
 # atelier-install lays the launcher once the approval is valid, never before. A sentence against
 # the model — a session that asks for a /clear, or that runs one — is caught in any wording.
+# Rule D, the CHANGELOG of each pull request — the version is the commit of main (M3, M5): each
+# functional step, or the delivery, adds its line under the day's dated entry with forge.sh
+# changelog-add; forge.sh changelog-check is an end condition and runs before the push; the report
+# says that the merge on main publishes and sends a plugin out of the catalogue to
+# /plugin-forge:marketplace, never to /plugin-forge:release.
 # The wording is pinned by short key phrases, not by paragraphs: each is read where the rule must
 # stand, case-blind, whatever the line breaks. The checks are proved on copies of the four files:
 # an old sentence put back, a rule cut, a sentence against the model, a command or an option the
 # tool does not have.
 . "$(dirname "${BASH_SOURCE[0]}")/../lib.sh"
 . "$PLUGIN_ROOT/tests/helpers/forge.sh"
-SUITE="règles du parcours : gestes sous accord valide, un contexte par étape, changement de session"
+SUITE="règles du parcours : gestes sous accord valide, un contexte par étape, changement de session, CHANGELOG de chaque PR"
 isolate
 
 SKILLS=(skills/new/SKILL.md skills/change/SKILL.md)
@@ -34,13 +39,14 @@ FILES=("${SKILLS[@]}" "$PARCOURS" "$QUESTIONS")
 # The always-on cost comes from the descriptions of the skills: these rules go into the bodies of
 # the skills and into docs/, never into a description. The measure in tokens is the platform's
 # and moves with its releases — the same text weighed 606 tokens under Claude Code 2.1.337 and
-# 636 under 2.1.339 —, so what is pinned is the text itself: the bytes of the five descriptions
-# before these rules. The budget and the alert stay the model's, whatever the release.
-DESCRIPTIONS_BEFORE=1626
-PINNED=(new change check release reaudit)
+# 636 under 2.1.339 —, so what is pinned is the text itself: the bytes of the descriptions before
+# these rules — 1,626 for five, less the 281 of release's when that skill went (Soon, 2026-12-14).
+# The budget and the alert stay the model's, whatever the release.
+DESCRIPTIONS_BEFORE=1345
+PINNED=(new change check reaudit)
 # A skill that came after these rules is pinned on its own text, the bytes of its description as
 # written; a skill without a pin is a defect, so no description joins the cost unseen.
-declare -A DESCRIPTION_ADDED=([marketplace]=306)
+declare -A DESCRIPTION_ADDED=([marketplace]=271)
 
 # The commands the tool lists, each with its options on its help line.
 help=$(forge help 2>/dev/null)
@@ -204,6 +210,16 @@ rules_errors() {
     part=$(section '## The path, in short' <<<"$text" | flat)
     want "$rel" "règle C, le lanceur posé après l'accord : parmi les gestes du travail" "$part" '\*\*Work\*\*.*forge\.sh atelier-install <dir>'
   done
+  # Rule D in the skills: the work adds the lines of the CHANGELOG, the check is an end condition,
+  # nothing sends to the release skill to publish.
+  for rel in "${SKILLS[@]}"; do
+    [[ -f $root/$rel ]] || continue
+    text=$(<"$root/$rel")
+    part=$(section '## The path, in short' <<<"$text" | flat)
+    want "$rel" "règle D, chaque changement ajoute sa ligne au CHANGELOG, parmi les gestes du travail" "$part" '\*\*Work\*\*.*forge\.sh changelog-add <dir>'
+    want "$rel" "règle D, le contrôle du CHANGELOG parmi les conditions de fin" "$part" 'End when.{0,300}forge\.sh changelog-check <dir>'
+    gone "$rel" "règle D, plus de renvoi au skill release pour publier" "$(flat <<<"$text")" '/plugin-forge:release'
+  done
 
   # PARCOURS.md: the approval (section 3) points to both cases; the autonomous work (section 4)
   # states rule A and rule B; its head and the inventory say the hook gives the resume point.
@@ -324,6 +340,29 @@ rules_errors() {
     for quote in "« lanceur : absent »" "« lanceur : à jour »" "« lanceur : périmé »"; do
       want "$rel" "règle C, inventaire : la ligne $quote" "$part" "$quote"
     done
+    # Rule D: each functional step — or the delivery — adds its line under the day's entry; the
+    # check is an end condition and runs, in the delivery's commands, before the push; the report
+    # says the merge publishes.
+    part=$(section '### Each step: red, green, one commit' <<<"$four" | flat)
+    want "$rel" "règle D, chaque étape fonctionnelle ajoute sa ligne au CHANGELOG" "$part" 'forge\.sh changelog-add <dir>'
+    want "$rel" "règle D, la ligne sous l'entrée du jour" "$part" "under the day's (dated )?entry"
+    want "$rel" "règle D, les quatre rubriques" "$part" 'Ajouté.{0,12}Modifié.{0,12}Corrigé.{0,12}Retiré'
+    part=$(section '### End conditions' <<<"$four" | flat)
+    want "$rel" "règle D, condition de fin : le contrôle du CHANGELOG" "$part" 'forge\.sh changelog-check <dir>'
+    part=$(section '### Delivery' <<<"$four")
+    want "$rel" "règle D, livraison : le contrôle du CHANGELOG" "$(flat <<<"$part")" 'forge\.sh changelog-check <dir>'
+    want "$rel" "règle D, livraison : la raison que l'outil donne" "$(flat <<<"$part")" '« CHANGELOG\.md inchangé sur la branche'
+    want "$rel" "règle D, livraison : la ligne ajoutée avec l'outil" "$(flat <<<"$part")" 'forge\.sh changelog-add'
+    awk '/^```/ { fence = !fence; next }
+      fence && /forge\.sh changelog-check <dir>/ && !pushed { found = 1 }
+      fence && /git -C <dir> push/ { pushed = 1 }
+      END { exit !found }' <<<"$part" \
+      || echo "$rel : règle D, livraison : le contrôle du CHANGELOG avant la poussée — attendu : forge.sh changelog-check <dir> avant git -C <dir> push, dans les commandes"
+    part=$(section '## 5. Bilan' <<<"$text" | flat)
+    want "$rel" "règle D, bilan : la fusion sur main publie" "$part" 'merge on `main` publishes'
+    want "$rel" "règle D, bilan : la version est le commit de main" "$part" 'version (of the plugin )?is the commit of `main`'
+    want "$rel" "règle D, bilan : un plugin hors du catalogue y entre par le skill marketplace" "$part" '/plugin-forge:marketplace'
+    gone "$rel" "règle D, plus de renvoi au skill release pour publier" "$(flat <<<"$text")" '/plugin-forge:release'
   fi
 
   # QUESTIONS.md: what a session does when nobody answers.
@@ -355,11 +394,12 @@ for rel in "${FILES[@]}"; do
   verdict "règle A — sans AskUserQuestion, l'accord sur le disque décide" "$rel" "règle A"
   [[ $rel == "$QUESTIONS" ]] || verdict "règle B — un contexte, une étape" "$rel" "règle B"
   [[ $rel == "$QUESTIONS" ]] || verdict "règle C — le changement de session : la relève, le /clear qui reprend seul, le lanceur" "$rel" "règle C"
+  [[ $rel == "$QUESTIONS" ]] || verdict "règle D — une entrée datée au CHANGELOG par pull request, contrôlée avant la poussée ; la fusion publie" "$rel" "règle D"
   verdict "l'ancienne règle, sans condition, a disparu" "$rel" "l'ancienne règle"
   verdict "aucune phrase contre le modèle : ni /clear demandé, ni /clear lancé d'une session" "$rel" "contre le modèle"
   verdict "chaque commande forge.sh citée existe, avec ses options" "$rel" "commande forge.sh"
 done
-same "aucun autre défaut" "$(grep -vE " : (règle [ABC]|l'ancienne règle|contre le modèle|commande forge\.sh)" <<<"$errors")" ""
+same "aucun autre défaut" "$(grep -vE " : (règle [ABCD]|l'ancienne règle|contre le modèle|commande forge\.sh)" <<<"$errors")" ""
 
 # The lines of the tool that the path quotes are the tool's, word for word: read in the code, then
 # in the path. A line the tool rewords is a line the path must reword.
@@ -372,6 +412,7 @@ quoted "la frontière d'étape sans lanceur" scripts/lib/handoff.sh "après un /
 quoted "le lanceur absent, à l'inventaire" scripts/lib/atelier.sh "lanceur : absent"
 quoted "le lanceur à jour, à l'inventaire" scripts/lib/atelier.sh "lanceur : à jour"
 quoted "le lanceur périmé, à l'inventaire" scripts/lib/atelier.sh "lanceur : périmé"
+quoted "le CHANGELOG inchangé, à la livraison" scripts/lib/changelog.sh "CHANGELOG.md inchangé sur la branche"
 
 # 2. The checks bite: each falsified copy is refused, by the name of its defect.
 copy=$TMP/copie
@@ -467,6 +508,19 @@ falsified "PARCOURS, un alias écrit par plugin-forge" "$PARCOURS" 's/writes not
 falsified "PARCOURS, le bilan sans la ligne d'alias" "$PARCOURS" '/^## 5\. /,$s/alias line/line/' "règle C, bilan : la ligne d'alias"
 falsified "PARCOURS donne à la relève une option qu'elle n'a pas" "$PARCOURS" 's/forge\.sh takeover <dir>` first/forge.sh takeover <dir> --force` first/' "commande forge.sh takeover : option --force"
 falsified "PARCOURS donne à la pose du lanceur une option qu'elle n'a pas" "$PARCOURS" 's/forge\.sh atelier-install <dir>` lays/forge.sh atelier-install <dir> --alias` lays/' "commande forge.sh atelier-install : option --alias"
+
+# Rule D: the line of each pull request cut, its check cut or moved after the push, the report sent
+# back to the release skill.
+for rel in "${SKILLS[@]}"; do
+  falsified "$rel sans la ligne au CHANGELOG" "$rel" 's/forge\.sh changelog-add <dir>/forge.sh journal <dir>/g' "règle D, chaque changement ajoute sa ligne"
+  falsified "$rel sans le contrôle du CHANGELOG parmi les conditions de fin" "$rel" 's/forge\.sh changelog-check <dir>/forge.sh check <dir>/g' "règle D, le contrôle du CHANGELOG parmi les conditions de fin"
+  falsified "$rel renvoie au skill release pour publier" "$rel" 's/^5\. \*\*Report\*\*/5. **Report** — then `\/plugin-forge:release` to publish —/' "règle D, plus de renvoi au skill release"
+done
+falsified "PARCOURS, une étape sans sa ligne au CHANGELOG" "$PARCOURS" '/^### Each step: red, green, one commit$/,/^### Blocked$/s/forge\.sh changelog-add/forge.sh journal/g' "règle D, chaque étape fonctionnelle ajoute sa ligne"
+falsified "PARCOURS, les conditions de fin sans le contrôle du CHANGELOG" "$PARCOURS" '/^### End conditions$/,/^### Delivery$/{/changelog-check/d}' "règle D, condition de fin : le contrôle du CHANGELOG"
+falsified "PARCOURS, le contrôle du CHANGELOG après la poussée" "$PARCOURS" '/^### Delivery$/,/^### Without/{/^forge\.sh changelog-check/d;s/^(gh pr create .*)$/\1\nforge.sh changelog-check <dir>/}' "règle D, livraison : le contrôle du CHANGELOG avant la poussée"
+falsified "PARCOURS, le bilan renvoie au skill release pour publier" "$PARCOURS" 's/[Tt]he merge on `main` publishes/Then `\/plugin-forge:release` publishes/' "règle D, bilan : la fusion sur main publie"
+falsified "PARCOURS, le bilan sans le skill marketplace" "$PARCOURS" '/^## 5\. /,$s/\/plugin-forge:marketplace/the catalogue/g' "règle D, bilan : un plugin hors du catalogue"
 
 # 3. The rules cost nothing in every session: no description grew, no skill body passes the alert.
 if command -v claude >/dev/null 2>&1; then

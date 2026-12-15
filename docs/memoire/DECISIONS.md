@@ -129,3 +129,107 @@ Ajouts seulement. Chaque décision : date, question, choix, alternatives écart�
 - raison : le dossier du plugin change à chaque mise à jour et bin/ fait échouer la validation stricte ; le lanceur n'a besoin que de claude : les hooks viennent du plugin installé
 - tranché par : Soon (« les deux »), la forme par Claude
 - révisable : oui
+
+## 2026-12-14 — où vivent les commandes du CHANGELOG
+
+- choix : nouvelle bibliothèque scripts/lib/changelog.sh : changelog-add et changelog-check
+- alternatives écartées : scaffold.sh, qui écrit des fichiers sans git ; une option de forge.sh check
+- raison : deux commandes, dont une qui lit git ; scaffold.sh garde changelog_entry et changelog_text, que changelog-add réutilise
+- tranché par : sous-agent, étape 4
+- révisable : oui
+
+## 2026-12-14 — ce que changelog-check exige
+
+- choix : au moins une ligne de liste neuve sous la première entrée, datée, depuis le point de départ de la branche (merge-base avec origin/main, sinon main), lue dans les commits
+- alternatives écartées : CHANGELOG.md différent de la pointe de la base ; l'arbre de travail compté
+- raison : main peut avoir bougé depuis la branche, et une ligne sous une entrée ancienne n'est pas celle de la PR ; une ligne non commitée ne part pas avec la poussée : la sortie le dit
+- tranché par : sous-agent, étape 4
+- révisable : oui
+
+## 2026-12-14 — rubriques admises par changelog-add
+
+- choix : Ajouté, Modifié, Corrigé, Retiré, écrites telles quelles, dans cet ordre dans l'entrée ; toute autre refusée (sortie 2)
+- alternatives écartées : toutes celles de Keep a Changelog (Obsolète, Sécurité) ; casse indifférente
+- raison : le code (release.sh, conform, scaffold) emploie Ajouté, Modifié, Corrigé ; Retiré sert au retrait de release à l'étape 5 ; une forme unique garde l'ordre stable
+- tranché par : sous-agent, étape 4
+- révisable : oui
+
+## 2026-12-14 — Que devient le marqueur de la copie du catalogue sans le skill release ?
+
+- choix : La garde n'ouvre une copie qu'au marqueur dont le premier mot est « catalogue » (celui de market-open) ; le chemin .git/plugin-forge-publication est gardé ; market-close retire aussi le marqueur d'une publication d'avant, market-open et l'écriture du catalogue le refusent en renvoyant à market-close
+- alternatives écartées : renommer le marqueur (une copie ouverte avant ne se refermerait plus) ; laisser la garde ouvrir sur tout marqueur (l'exception de publication resterait)
+- raison : fermer est toujours sûr, ouvrir demande l'accord : sans release-close, un marqueur d'avant n'aurait plus d'issue
+- tranché par : sous-agent, étape 5, consigne de la session principale
+- révisable : oui
+
+## 2026-12-14 — Où vont les fonctions de release.sh encore utiles ?
+
+- choix : market_copy et le marqueur (PUBLICATION_MARK devenu MARKET_MARK) passent dans scripts/lib/market.sh ; market_prs_naming et SEMVER, sans autre usage, sont retirés ; prs_naming reste (market-status) et ses cas de test_release.sh passent dans test_market.sh
+- alternatives écartées : les garder morts dans common.sh
+- raison : aucun code mort ; le comportement du catalogue reste couvert
+- tranché par : sous-agent, étape 5
+- révisable : oui
+
+## 2026-12-14 — market-add d'un plugin.json qui porte encore une version : refus ou avertissement ?
+
+- choix : avertissement (« attention : … porte encore la version X : la version est le commit de main, retirer le champ (M3) par /plugin-forge:change »), l'entrée s'écrit
+- alternatives écartées : refus, comme un nom qui diffère du dépôt ou hors modèle
+- raison : market-add refuse ce qui rendrait l'entrée elle-même fausse — nom, description, dépôt archivé ou illisible ; une version dans le plugin.json laisse l'entrée juste (elle ne porte jamais de version) et se retire dans le dépôt du plugin, par sa propre PR, qui peut venir après (nixos, engineering, klart : PR séparées du 2026-12-14) — comme l'étiquette, qui n'était qu'un avertissement ; market-status la compte comme écart, il reste visible jusqu'au retrait
+- tranché par : sous-agent, étape 6
+- révisable : oui
+
+## 2026-12-14 — market-add d'un dépôt privé : refus ou note ?
+
+- choix : note sur la sortie d'erreur (« note : dépôt X privé : chaque poste qui l'installe doit être connecté à GitHub (gh auth login, gh auth setup-git) »), l'entrée s'écrit
+- alternatives écartées : le refus d'avant (« le rendre public revient à Soon »)
+- raison : but de l'étape 6 : market-status et market-add notent sans écart un dépôt privé ; cadrage « dépôt privé au catalogue » (engineering et klart, privés, au catalogue le 2026-12-14)
+- tranché par : sous-agent, étape 6
+- révisable : oui
+
+## 2026-12-14 — market-status : une entrée qui porte la même version que son plugin.json
+
+- choix : écart, comme toute version dans l'entrée (« l'entrée porte la version X : retirer version de l'entrée, la version est le commit de main (M27) »)
+- alternatives écartées : toléré quand égal au plugin.json, comme avant
+- raison : M27 : une entrée ne porte pas de version ; le plugin.json n'en porte pas non plus (M3), l'égalité ne garantit plus rien
+- tranché par : sous-agent, étape 6
+- révisable : oui
+
+## 2026-12-14 — ms_unlisted : la version d'un plugin public hors du catalogue
+
+- choix : plus de version dans la ligne (« plugin public hors du catalogue : dépôt (nom) »), même quand le plugin.json en porte une
+- alternatives écartées : la montrer, ou la signaler en écart
+- raison : le plugin n'est pas au catalogue : son écart est d'en être absent ; sa version se signale quand il y entre (market-add avertit, market-status compte l'écart) ou par forge.sh check dans son dépôt
+- tranché par : sous-agent, étape 6
+- révisable : oui
+
+## 2026-12-14 — gh_tags et les étiquettes du faux gh
+
+- choix : gh_tags retiré de market.sh, plus aucun appelant ; fake_gh_plugin <fixtures> <dépôt> <nom> <description> [version] : plus d'étiquettes, plugin.json sans version sauf version donnée
+- alternatives écartées : garder gh_tags inutilisé ; garder l'ordre <version> <description>
+- raison : plus rien ne lit une étiquette ; l'ordre neuf fait du plugin.json sans version le cas par défaut, comme le modèle
+- tranché par : sous-agent, étape 6
+- révisable : oui
+
+## 2026-12-14 — Statut des faits manifest-version-absent-commit et marketplace-private-github-credential-helper, lus dans la documentation du jour ?
+
+- choix : to-verify, avec « Fallback: » dans l'énoncé, cités « à vérifier … secours … » dans MODELE.md
+- alternatives écartées : verified sans sonde, comme les faits de documentation relevés sur 2.1.337 (manifest-key-default-combination…)
+- raison : l'en-tête de MODELE.md : un fait que la documentation dit et qu'aucune sonde gratuite ne prouve est « à vérifier » ; aucune des six sortes de sonde n'installe ni ne met à jour un plugin, et aucune n'atteint un dépôt privé ; l'essai isolé est noté « vu sur ce poste » dans l'énoncé
+- tranché par : sous-agent de l'étape 7 (hypothèse, valeur recommandée)
+- révisable : oui : si Soon veut qu'un fait lu dans la documentation et vu sur ce poste soit acquis, passer les deux à verified et retirer « à vérifier » de M3 et M27
+
+## 2026-12-14 — Quelle sonde pour manifest-version-absent-warns ?
+
+- choix : validate-json à la racine d'une marketplace locale, plugin.json et entrée sans version ; filtre jq : un seul avertissement par manifeste, aux chemins version et plugins[0] plugin.json → version, message « No version specified », aucune erreur
+- alternatives écartées : validate sur le plugin seul avec le texte « No version specified » (déjà la sonde de manifest-missing-metadata-warns)
+- raison : une seule sonde prouve les deux avertissements que M4 et M17 tolèrent et l'absence de tout autre ; elle échoue dès qu'un manifeste porte une version (copie faussée vue en écart)
+- tranché par : sous-agent de l'étape 7
+- révisable : oui
+
+## 2026-12-14 — Le README résume-t-il les règles de version du modèle ?
+
+- choix : Oui : un paragraphe de « Le modèle et l'outil » cite M3, M4, M5, M17 et M27
+- alternatives écartées : renvoyer à docs/MODELE.md seulement
+- raison : Soon lit le README, pas MODELE.md ; un plugin créé ou modifié par plugin-forge n'a plus de version, et son README doit le dire ; test_self.sh contrôle que chaque règle citée existe dans MODELE.md
+- tranché par : Claude, sous-agent de l'étape 8
+- révisable : oui
